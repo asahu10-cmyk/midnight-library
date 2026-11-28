@@ -7,7 +7,7 @@
 - [ ] P4  Profiles + settings (prompts/03-profiles-settings.md)
 - [ ] P5  Discovery: home, browse, search (prompts/04-discovery.md)
 - [ ] P6  Story page (prompts/05-story-page.md)
-- [ ] P7  Reader (prompts/06-reader.md)
+- [x] P7  Reader (prompts/06-reader.md)
 - [ ] P8  Library + history (prompts/07-library.md)
 - [ ] P9  Stats, streaks, goals, badges (prompts/07b-stats-streaks.md)
 - [ ] P10 Writer studio (prompts/08-writer-studio.md)
