@@ -18,13 +18,19 @@ if [ -n "$missing" ]; then
   exit 0
 fi
 
+if [[ "${NEXT_PUBLIC_SUPABASE_URL}" =~ ^[a-z0-9]{20}$ ]]; then
+  SUPABASE_PUBLIC_URL="https://${NEXT_PUBLIC_SUPABASE_URL}.supabase.co"
+else
+  SUPABASE_PUBLIC_URL="${NEXT_PUBLIC_SUPABASE_URL}"
+fi
+
 CRON="${CRON_SECRET:-}"
 if [ -z "$CRON" ] && [ -f .env.local ]; then CRON="$(grep '^CRON_SECRET=' .env.local | cut -d= -f2-)"; fi
 [ -z "$CRON" ] && CRON="$(openssl rand -hex 32)"
 
 cat > .env.local <<ENV
 NEXT_PUBLIC_SITE_URL=$SITE
-NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL
+NEXT_PUBLIC_SUPABASE_URL=$SUPABASE_PUBLIC_URL
 NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY
 SUPABASE_SERVICE_ROLE_KEY=$SUPABASE_SERVICE_ROLE_KEY
 CRON_SECRET=$CRON

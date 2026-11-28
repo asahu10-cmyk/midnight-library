@@ -9,9 +9,9 @@ done
 export SUPABASE_ACCESS_TOKEN
 SB="npx --yes supabase"
 
-[ -f supabase/config.toml ] || printf 'n\nn\n' | $SB init
-$SB link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
-printf 'y\n' | $SB db push --password "$SUPABASE_DB_PASSWORD"
+[ -f supabase/config.toml ] || [ -f supabase/config.jsonc ] || printf 'n\nn\n' | $SB init
+$SB link --project-ref "$SUPABASE_PROJECT_REF"
+$SB db push --remote --password "$SUPABASE_DB_PASSWORD" --yes
 mkdir -p src/types
 $SB gen types typescript --project-id "$SUPABASE_PROJECT_REF" > src/types/database.ts
 echo "Supabase ready: migrations applied, types generated."

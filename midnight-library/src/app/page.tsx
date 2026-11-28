@@ -11,7 +11,9 @@ import {
 } from "@/components/glass/primitives";
 import { SearchBox } from "@/components/discovery/search-box";
 import { StoryCard } from "@/components/story/story-card";
+import { HomeGoalRing } from "@/components/stats/home-goal-ring";
 import { getCurrentUser } from "@/lib/supabase/auth";
+import { getMyStats } from "@/lib/queries/stats";
 import {
   canReadMature,
   getContinueReading,
@@ -60,6 +62,7 @@ async function HomeFeed() {
     updated,
     picks,
     favoriteGenres,
+    stats,
   ] = await Promise.all([
     current
       ? getContinueReading(current.user.id, allowMature)
@@ -69,6 +72,9 @@ async function HomeFeed() {
     getRecentlyUpdatedStories(allowMature, 10),
     getEditorsPicks(allowMature, 10),
     current ? getReaderGenreSlugs(current.user.id) : Promise.resolve([]),
+    current
+      ? getMyStats(current.profile?.daily_goal_words ?? 1000).catch(() => null)
+      : Promise.resolve(null),
   ]);
   const favoriteRows = await Promise.all(
     favoriteGenres.map(async (genre) => ({
@@ -83,19 +89,22 @@ async function HomeFeed() {
     <>
       {current ? (
         <section className="mt-8">
-          <div className="mb-4 flex items-end justify-between gap-4">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
             <div>
               <SectionLabel>Welcome back, {displayName}</SectionLabel>
               <h2 className="mt-2 font-[family-name:var(--font-playfair)] text-2xl font-semibold">
                 Continue reading
               </h2>
             </div>
-            <Link
-              href="/library"
-              className="min-h-11 rounded-full px-3 py-3 text-sm text-[var(--text-muted)] underline-offset-4 hover:underline"
-            >
-              Your library
-            </Link>
+            <div className="flex flex-wrap items-center gap-3">
+              {stats && <HomeGoalRing stats={stats} />}
+              <Link
+                href="/library"
+                className="min-h-11 rounded-full px-3 py-3 text-sm text-[var(--text-muted)] underline-offset-4 hover:underline"
+              >
+                Your library
+              </Link>
+            </div>
           </div>
           {continueReading.length ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

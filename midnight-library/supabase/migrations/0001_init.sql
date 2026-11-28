@@ -16,10 +16,6 @@ create type notif_type as enum ('new_chapter','comment_reply','chapter_comment',
 create or replace function set_updated_at() returns trigger language plpgsql as $$
 begin new.updated_at = now(); return new; end $$;
 
-create or replace function is_staff() returns boolean language sql stable security definer set search_path = public as $$
-  select exists (select 1 from profiles where id = auth.uid() and role in ('moderator','admin'));
-$$;
-
 -- PROFILES
 create table profiles (
   id uuid primary key references auth.users(id) on delete cascade,
@@ -36,6 +32,10 @@ create table profiles (
   updated_at timestamptz not null default now()
 );
 create trigger profiles_updated before update on profiles for each row execute function set_updated_at();
+
+create or replace function is_staff() returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from profiles where id = auth.uid() and role in ('moderator','admin'));
+$$;
 
 create or replace function handle_new_user() returns trigger language plpgsql security definer set search_path = public as $$
 declare base text; cand text; n int := 0;
@@ -89,14 +89,20 @@ create table stories (
   rating_count int not null default 0,
   published_at timestamptz,
   last_chapter_at timestamptz,
-  search tsvector generated always as (
-    setweight(to_tsvector('english', coalesce(title,'')),'A') ||
-    setweight(to_tsvector('english', array_to_string(tags,' ')),'B') ||
-    setweight(to_tsvector('english', coalesce(blurb,'')),'C')
-  ) stored,
+  search tsvector not null default ''::tsvector,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+create or replace function set_story_search() returns trigger language plpgsql as $$
+begin
+  new.search :=
+    setweight(to_tsvector('english', coalesce(new.title,'')), 'A') ||
+    setweight(to_tsvector('english', array_to_string(new.tags,' ')), 'B') ||
+    setweight(to_tsvector('english', coalesce(new.blurb,'')), 'C');
+  return new;
+end $$;
+create trigger stories_search before insert or update of title, tags, blurb on stories
+  for each row execute function set_story_search();
 create index stories_search_idx on stories using gin (search);
 create index stories_title_trgm on stories using gin (title gin_trgm_ops);
 create index stories_tags_idx on stories using gin (tags);
