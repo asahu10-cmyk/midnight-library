@@ -614,6 +614,9 @@ isOneToOne: false
 "refresh_story_aggregates":
 { Args: { "sid": string }; Returns: undefined
                            },
+"reorder_story_chapters":
+{ Args: { "p_chapter_ids": (string)[],"p_story_id": string }; Returns: undefined
+                           },
 "search_story_titles":
 { Args: { "search_term": string }; Returns: {
               "author_id": string,

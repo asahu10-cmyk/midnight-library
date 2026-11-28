@@ -39,6 +39,10 @@ ALLOW_SEED=true SEED_ENV=development pnpm seed
 
 The seed command requires explicit development-project confirmation and refuses production builds. Never point it at production.
 
+## Writer studio
+
+Writers can create stories at `/studio`, manage chapters, draft with the mobile-friendly rich-text editor, and publish or schedule chapters. The Vercel cron in `vercel.json` calls `/api/cron/publish-scheduled` once per minute. Configure a random `CRON_SECRET` in the deployment environment; Vercel sends it as a bearer token. For local testing, add the same secret to `.env.local` and call the endpoint with `Authorization: Bearer <CRON_SECRET>`.
+
 ## Deploy on Vercel
 
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.

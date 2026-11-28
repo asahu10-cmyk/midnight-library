@@ -1,0 +1,39 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+export async function GET(request: NextRequest) {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const admin = createAdminClient();
+  const now = new Date().toISOString();
+  const { data: due, error } = await admin.from("chapters")
+    .select("id,story_id")
+    .eq("status", "scheduled")
+    .lte("scheduled_for", now)
+    .limit(250);
+  if (error) return NextResponse.json({ error: "Scheduled chapters could not be checked." }, { status: 500 });
+  if (!due?.length) return NextResponse.json({ published: 0 });
+
+  const storyIds = [...new Set(due.map(({ story_id }) => story_id))];
+  const { data: stories, error: storyError } = await admin.from("stories")
+    .select("id,is_published,rights_confirmed").in("id", storyIds);
+  if (storyError) return NextResponse.json({ error: "Story publishing status could not be checked." }, { status: 500 });
+  const publishableStories = new Set((stories ?? [])
+    .filter((story) => story.is_published && story.rights_confirmed)
+    .map(({ id }) => id));
+  let published = 0;
+  for (const chapter of due) {
+    if (!publishableStories.has(chapter.story_id)) continue;
+    const { data, error: updateError } = await admin.from("chapters")
+      .update({ status: "published", published_at: now, scheduled_for: null })
+      .eq("id", chapter.id)
+      .eq("status", "scheduled")
+      .select("id")
+      .maybeSingle();
+    if (updateError) return NextResponse.json({ error: "A scheduled chapter could not be published." }, { status: 500 });
+    if (data) published++;
+  }
+  return NextResponse.json({ published });
+}
