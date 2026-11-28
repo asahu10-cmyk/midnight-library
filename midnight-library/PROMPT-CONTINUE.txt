@@ -1,0 +1,1 @@
+Continue. Read PROGRESS.md, resume at the first unchecked phase, and keep following BUILD.md and AGENTS.md. Same rules: no questions, verify each gate, commit, move on.

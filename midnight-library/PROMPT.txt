@@ -1,0 +1,7 @@
+You are the lead engineer for Midnight Library. Read AGENTS.md and BUILD.md in full, then docs/UI.md, docs/01-product-spec.md, docs/02-architecture.md, docs/03-design-system.md and PROGRESS.md.
+
+Execute BUILD.md from the first unchecked phase in PROGRESS.md through the last phase, in order, using the matching file in prompts/ for each phase.
+
+Work autonomously: do not ask me questions, make sensible decisions from the docs, run every command yourself, fix your own errors, verify each phase against its gate, tick it off in PROGRESS.md, commit, and continue to the next phase. Stop only if a required secret is missing (tell me exactly what to add) or after the final phase (then give me a short summary and my manual to-do list).
+
+The UI must follow docs/UI.md exactly and look premium, never like default AI-generated UI.

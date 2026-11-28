@@ -1,0 +1,44 @@
+# 05 — Deployment (end to end)
+
+## A. Supabase (production)
+1. Create a **production** project (keep a separate one for staging if you can).
+2. Link and push the schema:
+```bash
+npx supabase login
+npx supabase link --project-ref YOUR_PROJECT_REF
+npx supabase db push
+```
+3. Auth → URL Configuration: Site URL = `https://yourdomain.com`; add redirect URLs `https://yourdomain.com/**` and the Vercel preview pattern `https://*-yourteam.vercel.app/**`.
+4. Auth → Providers: enable Google (create OAuth client in Google Cloud Console; redirect URI = `https://YOUR_REF.supabase.co/auth/v1/callback`).
+5. Auth → SMTP: use Resend SMTP (host `smtp.resend.com`, port 465, user `resend`, pass = API key) so auth emails send from your domain.
+6. Auth → Rate limits: keep defaults or tighten.
+7. Database → Backups: enable daily backups (Pro plan gives PITR; upgrade before launch).
+8. Storage: confirm `covers` and `avatars` buckets exist and policies applied.
+
+## B. Vercel
+1. Push repo to GitHub.
+2. vercel.com → Add New → Project → import repo. Framework: Next.js.
+3. Environment variables (Production + Preview): everything in `.env.example`.
+4. Deploy. Every push to `main` deploys to production; PRs get preview URLs.
+5. Settings → Domains → add `yourdomain.com` and `www`. Add the DNS records Vercel shows (A/CNAME) at your registrar.
+6. Enable Vercel Analytics + Speed Insights.
+
+## C. Email (Resend)
+Add domain in Resend → add the DKIM/SPF/DMARC DNS records → verify. Set `RESEND_API_KEY` and `EMAIL_FROM="Midnight Library <hello@yourdomain.com>"`.
+
+## D. Cron jobs (Vercel Cron or Supabase pg_cron)
+- Every 5 min: publish scheduled chapters (`/api/cron/publish-scheduled`).
+- Hourly: refresh rankings materialized view.
+- Daily: send digest emails (optional), cleanup orphan uploads.
+Protect endpoints with `CRON_SECRET`.
+
+## E. Monitoring
+- Sentry DSN set; test by throwing an error in a preview deploy.
+- Uptime monitor (BetterStack/UptimeRobot) on `/` and `/api/health`.
+- Supabase dashboard alerts for DB CPU/storage.
+
+## F. CI/CD (GitHub Actions)
+Workflow runs on PR: install → lint → typecheck → unit tests → build → Playwright smoke. Block merge on failure. Database migrations: add new files in `supabase/migrations`, never edit applied ones; run `supabase db push` after merge (or via a deploy workflow with `SUPABASE_ACCESS_TOKEN`).
+
+## G. Rollback
+Vercel → Deployments → Promote a previous deployment. For DB, write a forward "down" migration; never reset production.
