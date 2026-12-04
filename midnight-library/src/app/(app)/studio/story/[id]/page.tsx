@@ -7,6 +7,7 @@ import { ChapterManager, type StudioChapter } from "@/components/studio/chapter-
 import { Skeleton } from "@/components/glass/primitives";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { aiConfig } from "@/lib/ai/config";
 
 export const instant = false;
 
@@ -41,7 +42,7 @@ async function ManageStoryContent({ params }: { params: Promise<{ id: string }> 
           <p className="text-xs uppercase tracking-[0.2em] text-[var(--text-muted)]">Writer studio · Story</p>
           <h1 className="mt-2 font-[family-name:var(--font-playfair)] text-4xl font-semibold">{story.title}</h1>
         </div>
-        <ChapterManager story={story} chapters={(chapters ?? []) as StudioChapter[]} />
+        <ChapterManager story={story} chapters={(chapters ?? []) as StudioChapter[]} aiEnabled={aiConfig.enabled} />
       </main>
   );
 }

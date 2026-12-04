@@ -27,7 +27,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "badges": {
+            "ai_usage": {
+                  Row: {
+                    "created_at": string,"feature": string,"id": string,"input_tokens": number,"model": string | null,"output_tokens": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"feature": string,"id"?: string,"input_tokens"?: number,"model"?: string | null,"output_tokens"?: number,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"feature"?: string,"id"?: string,"input_tokens"?: number,"model"?: string | null,"output_tokens"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ai_usage_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"badges": {
                   Row: {
                     "description": string,"id": number,"name": string,"slug": string
                   }
@@ -79,6 +99,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"chapter_summaries": {
+                  Row: {
+                    "chapter_id": string,"content_hash": string,"entities": NonNullable<Json>,"story_id": string,"summary": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "chapter_id": string,"content_hash": string,"entities"?: NonNullable<Json>,"story_id": string,"summary": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "chapter_id"?: string,"content_hash"?: string,"entities"?: NonNullable<Json>,"story_id"?: string,"summary"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "chapter_summaries_chapter_id_fkey"
+      columns: ["chapter_id"]
+isOneToOne: true
+      referencedRelation: "chapters"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "chapter_summaries_story_id_fkey"
+      columns: ["story_id"]
+isOneToOne: false
+      referencedRelation: "stories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "chapter_summaries_story_id_fkey"
+      columns: ["story_id"]
+isOneToOne: false
+      referencedRelation: "story_rankings_weekly"
+      referencedColumns: ["story_id"]
+    }
+                  ]
                 },"chapter_votes": {
                   Row: {
                     "chapter_id": string,"created_at": string,"user_id": string
@@ -107,14 +159,14 @@ isOneToOne: false
                   ]
                 },"chapters": {
                   Row: {
-                    "author_note": string | null,"comment_count": number,"content": NonNullable<Json>,"content_html": string,"created_at": string,"id": string,"number": number,"published_at": string | null,"scheduled_for": string | null,"status": Database["public"]['Enums']["chapter_status"],"story_id": string,"title": string,"updated_at": string,"view_count": number,"vote_count": number,"word_count": number
+                    "ai_assisted": boolean,"author_note": string | null,"comment_count": number,"content": NonNullable<Json>,"content_html": string,"created_at": string,"id": string,"indexed_hash": string | null,"number": number,"published_at": string | null,"scheduled_for": string | null,"status": Database["public"]['Enums']["chapter_status"],"story_id": string,"title": string,"updated_at": string,"view_count": number,"vote_count": number,"word_count": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_note"?: string | null,"comment_count"?: number,"content"?: NonNullable<Json>,"content_html"?: string,"created_at"?: string,"id"?: string,"number": number,"published_at"?: string | null,"scheduled_for"?: string | null,"status"?: Database["public"]['Enums']["chapter_status"],"story_id": string,"title": string,"updated_at"?: string,"view_count"?: number,"vote_count"?: number,"word_count"?: number
+                    "ai_assisted"?: boolean,"author_note"?: string | null,"comment_count"?: number,"content"?: NonNullable<Json>,"content_html"?: string,"created_at"?: string,"id"?: string,"indexed_hash"?: string | null,"number": number,"published_at"?: string | null,"scheduled_for"?: string | null,"status"?: Database["public"]['Enums']["chapter_status"],"story_id": string,"title": string,"updated_at"?: string,"view_count"?: number,"vote_count"?: number,"word_count"?: number
                   }
                   Update: {
-                    "author_note"?: string | null,"comment_count"?: number,"content"?: NonNullable<Json>,"content_html"?: string,"created_at"?: string,"id"?: string,"number"?: number,"published_at"?: string | null,"scheduled_for"?: string | null,"status"?: Database["public"]['Enums']["chapter_status"],"story_id"?: string,"title"?: string,"updated_at"?: string,"view_count"?: number,"vote_count"?: number,"word_count"?: number
+                    "ai_assisted"?: boolean,"author_note"?: string | null,"comment_count"?: number,"content"?: NonNullable<Json>,"content_html"?: string,"created_at"?: string,"id"?: string,"indexed_hash"?: string | null,"number"?: number,"published_at"?: string | null,"scheduled_for"?: string | null,"status"?: Database["public"]['Enums']["chapter_status"],"story_id"?: string,"title"?: string,"updated_at"?: string,"view_count"?: number,"vote_count"?: number,"word_count"?: number
                   }
                   Relationships: [
                     {
@@ -387,14 +439,14 @@ isOneToOne: false
                   ]
                 },"reading_progress": {
                   Row: {
-                    "chapter_id": string | null,"scroll_pct": number,"story_id": string,"updated_at": string,"user_id": string
+                    "chapter_id": string | null,"furthest_chapter_number": number,"scroll_pct": number,"story_id": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "chapter_id"?: string | null,"scroll_pct"?: number,"story_id": string,"updated_at"?: string,"user_id": string
+                    "chapter_id"?: string | null,"furthest_chapter_number"?: number,"scroll_pct"?: number,"story_id": string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "chapter_id"?: string | null,"scroll_pct"?: number,"story_id"?: string,"updated_at"?: string,"user_id"?: string
+                    "chapter_id"?: string | null,"furthest_chapter_number"?: number,"scroll_pct"?: number,"story_id"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -499,6 +551,90 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"story_bible": {
+                  Row: {
+                    "author_notes": string | null,"characters": NonNullable<Json>,"story_id": string,"style_profile": NonNullable<Json>,"updated_at": string,"voice_samples": NonNullable<Json>,"world_notes": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_notes"?: string | null,"characters"?: NonNullable<Json>,"story_id": string,"style_profile"?: NonNullable<Json>,"updated_at"?: string,"voice_samples"?: NonNullable<Json>,"world_notes"?: string | null
+                  }
+                  Update: {
+                    "author_notes"?: string | null,"characters"?: NonNullable<Json>,"story_id"?: string,"style_profile"?: NonNullable<Json>,"updated_at"?: string,"voice_samples"?: NonNullable<Json>,"world_notes"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "story_bible_story_id_fkey"
+      columns: ["story_id"]
+isOneToOne: true
+      referencedRelation: "stories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "story_bible_story_id_fkey"
+      columns: ["story_id"]
+isOneToOne: true
+      referencedRelation: "story_rankings_weekly"
+      referencedColumns: ["story_id"]
+    }
+                  ]
+                },"story_chunks": {
+                  Row: {
+                    "chapter_id": string,"chapter_number": number,"chunk_index": number,"content": string,"embedding": string,"id": string,"story_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "chapter_id": string,"chapter_number": number,"chunk_index": number,"content": string,"embedding": string,"id"?: string,"story_id": string
+                  }
+                  Update: {
+                    "chapter_id"?: string,"chapter_number"?: number,"chunk_index"?: number,"content"?: string,"embedding"?: string,"id"?: string,"story_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "story_chunks_chapter_id_fkey"
+      columns: ["chapter_id"]
+isOneToOne: false
+      referencedRelation: "chapters"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "story_chunks_story_id_fkey"
+      columns: ["story_id"]
+isOneToOne: false
+      referencedRelation: "stories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "story_chunks_story_id_fkey"
+      columns: ["story_id"]
+isOneToOne: false
+      referencedRelation: "story_rankings_weekly"
+      referencedColumns: ["story_id"]
+    }
+                  ]
+                },"story_embeddings": {
+                  Row: {
+                    "embedding": string,"story_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "embedding": string,"story_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "embedding"?: string,"story_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "story_embeddings_story_id_fkey"
+      columns: ["story_id"]
+isOneToOne: true
+      referencedRelation: "stories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "story_embeddings_story_id_fkey"
+      columns: ["story_id"]
+isOneToOne: true
+      referencedRelation: "story_rankings_weekly"
+      referencedColumns: ["story_id"]
     }
                   ]
                 },"story_follows": {
@@ -628,6 +764,11 @@ isOneToOne: false
               "added_at": string,"author_display_name": string,"author_id": string,"author_username": string,"chapter_count": number,"chapters_read": number,"cover_url": string,"current_chapter_title": string,"followed_at": string,"has_library_entry": boolean,"is_following": boolean,"last_chapter_at": string,"last_read_at": string,"new_chapters": number,"resume_chapter_number": number,"scroll_pct": number,"shelf": Database["public"]['Enums']["shelf"],"slug": string,"story_id": string,"title": string
             }[]
                            },
+"match_story_chunks":
+{ Args: { "p_embedding": string,"p_k"?: number,"p_max_chapter": number,"p_story": string }; Returns: {
+              "chapter_id": string,"chapter_number": number,"content": string,"similarity": number
+            }[]
+                           },
 "my_stats":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -642,6 +783,11 @@ isOneToOne: false
                            },
 "reorder_story_chapters":
 { Args: { "p_chapter_ids": (string)[],"p_story_id": string }; Returns: undefined
+                           },
+"search_stories_semantic":
+{ Args: { "p_allow_mature": boolean,"p_embedding": string,"p_k"?: number }; Returns: {
+              "similarity": number,"story_id": string
+            }[]
                            },
 "search_story_titles":
 { Args: { "search_term": string }; Returns: {
@@ -683,6 +829,11 @@ isOneToOne: false
                            },
 "show_trgm":
 { Args: { "": string }; Returns: (string)[]
+                           },
+"similar_stories":
+{ Args: { "p_allow_mature": boolean,"p_k"?: number,"p_story": string }; Returns: {
+              "similarity": number,"story_id": string
+            }[]
                            }
           }
           Enums: {

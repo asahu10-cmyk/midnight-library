@@ -16,6 +16,7 @@
     "qa:screens": "tsx scripts/qa-screens.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
     "@base-ui/react": "^1.9.0",
     "@react-email/components": "^1.0.12",
     "@react-email/render": "^2.3.1",

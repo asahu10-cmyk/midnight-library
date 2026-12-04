@@ -25,7 +25,11 @@ if [ "${APPLY_AI_MIGRATION:-false}" != "true" ] && [ -f "$ai_migration" ]; then
   echo "Deferring migration 0007_ai_rag.sql until APPLY_AI_MIGRATION=true."
 fi
 
-$SB db push --remote --password "$SUPABASE_DB_PASSWORD" --yes
+if [ "${APPLY_AI_MIGRATION:-false}" = "true" ]; then
+  $SB db push --remote --password "$SUPABASE_DB_PASSWORD" --yes --include-all
+else
+  $SB db push --remote --password "$SUPABASE_DB_PASSWORD" --yes
+fi
 if [ "${SKIP_EMBED_DEPLOY:-false}" = "true" ] || [ "${APPLY_AI_MIGRATION:-false}" != "true" ]; then
   echo "Skipping Supabase embed function deployment."
 elif ! $SB functions deploy embed --project-ref "$SUPABASE_PROJECT_REF" --use-api; then

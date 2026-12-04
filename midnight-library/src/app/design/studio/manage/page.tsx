@@ -17,5 +17,5 @@ const chapters: StudioChapter[] = [
 
 export default function ManageStoryDesignPreview() {
   if (process.env.NODE_ENV === "production") notFound();
-  return <AppShell><main className="page-enter mx-auto max-w-6xl px-4 py-8 sm:py-12"><p className="text-xs uppercase tracking-[0.2em] text-[var(--text-muted)]">Writer studio · Story</p><h1 className="mt-2 font-[family-name:var(--font-playfair)] text-4xl font-semibold">{story.title}</h1><ChapterManager story={story} chapters={chapters} /></main></AppShell>;
+  return <AppShell><main className="page-enter mx-auto max-w-6xl px-4 py-8 sm:py-12"><p className="text-xs uppercase tracking-[0.2em] text-[var(--text-muted)]">Writer studio · Story</p><h1 className="mt-2 font-[family-name:var(--font-playfair)] text-4xl font-semibold">{story.title}</h1><ChapterManager story={story} chapters={chapters} aiEnabled={false} /></main></AppShell>;
 }

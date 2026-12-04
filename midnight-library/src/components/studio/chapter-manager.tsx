@@ -4,8 +4,9 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { ArrowDown, ArrowUp, BarChart3, BookOpen, GripVertical, Plus, Settings2, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, BarChart3, BookOpen, GripVertical, Plus, Settings2, Sparkles, Trash2 } from "lucide-react";
 import { BookCover, GlassCard } from "@/components/glass/primitives";
+import { rebuildStoryMemoryAction } from "@/lib/actions/ai";
 import {
   createChapterAction,
   deleteChapterAction,
@@ -27,9 +28,11 @@ export type StudioChapter = {
 export function ChapterManager({
   story,
   chapters: initialChapters,
+  aiEnabled,
 }: {
   story: { id: string; title: string; cover_url: string | null; is_published: boolean; slug: string };
   chapters: StudioChapter[];
+  aiEnabled: boolean;
 }) {
   const [chapters, setChapters] = useState(initialChapters);
   const [message, setMessage] = useState("");
@@ -136,6 +139,14 @@ export function ChapterManager({
           <StoryVisibility storyId={story.id} isPublished={story.is_published} />
           <Link href={`/studio/story/${story.id}/edit`} className="mt-2 flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/20 text-sm hover:bg-white/10"><Settings2 size={16} /> Story details</Link>
           <Link href={`/studio/story/${story.id}/analytics`} className="mt-2 flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/20 text-sm hover:bg-white/10"><BarChart3 size={16} /> Analytics</Link>
+          {aiEnabled && (
+            <button type="button" disabled={pending} onClick={() => startTransition(async () => {
+              const result = await rebuildStoryMemoryAction(story.id);
+              setMessage(result.error ?? result.success ?? "");
+            })} className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-white/20 text-sm hover:bg-white/10 disabled:opacity-50">
+              <Sparkles size={16} /> Rebuild story memory
+            </button>
+          )}
           {story.is_published && <Link href={`/story/${story.slug}`} className="mt-2 flex min-h-11 items-center justify-center rounded-full text-sm text-[var(--text-muted)] hover:text-white">View public story</Link>}
         </GlassCard>
       </aside>

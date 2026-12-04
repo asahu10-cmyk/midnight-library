@@ -2,11 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { sendNewChapterEmails } from "@/lib/email/notifications";
 import { chapterSaveSchema, storyFormSchema } from "@/lib/validators/studio";
 import { countChapterWords, sanitizeChapterHtml, sanitizeChapterJson } from "@/lib/utils/studio-content";
+import { indexChapter, refreshStoryEmbeddingForOwner } from "@/lib/ai/index-chapter";
 
 export type StudioActionState = { error?: string; success?: string };
 
@@ -112,13 +114,21 @@ export async function saveStoryAction(
   }
 
   if (!storyId) return { error: "The story could not be saved." };
-  const { error: clearGenresError } = await admin.from("story_genres").delete().eq("story_id", storyId);
+  const savedStoryId = storyId;
+  const { error: clearGenresError } = await admin.from("story_genres").delete().eq("story_id", savedStoryId);
   if (clearGenresError) return { error: "Story details saved, but its genres could not be updated." };
   const { error: genreError } = await admin.from("story_genres").insert(
-    parsed.data.genres.map((genre_id) => ({ story_id: storyId!, genre_id })),
+    parsed.data.genres.map((genre_id) => ({ story_id: savedStoryId, genre_id })),
   );
   if (genreError) return { error: "Choose valid genres and try again." };
 
+  after(async () => {
+    try {
+      await refreshStoryEmbeddingForOwner(savedStoryId, current.user.id);
+    } catch (error) {
+      console.error("Story search indexing failed:", error instanceof Error ? error.message : "unknown error");
+    }
+  });
   revalidatePath("/studio");
   revalidatePath(`/studio/story/${storyId}`);
   if (id) {
@@ -154,6 +164,32 @@ export async function setStoryPublishedAction(storyId: string, publish: boolean)
   revalidatePath("/studio");
   revalidatePath(`/studio/story/${story.id}`);
   revalidatePath(`/story/${story.slug}`);
+  if (publish) {
+    after(async () => {
+      const { data: chapters, error: chaptersError } = await admin
+        .from("chapters")
+        .select("id")
+        .eq("story_id", story.id)
+        .eq("status", "published")
+        .order("number", { ascending: true });
+      if (chaptersError) {
+        console.error("Published chapters could not be queued for indexing:", chaptersError.message);
+        return;
+      }
+      for (const chapter of chapters ?? []) {
+        try {
+          await indexChapter(chapter.id, current.user.id);
+        } catch (error) {
+          console.error("Chapter indexing failed:", error instanceof Error ? error.message : "unknown error");
+        }
+      }
+      try {
+        await refreshStoryEmbeddingForOwner(story.id, current.user.id);
+      } catch (error) {
+        console.error("Story search indexing failed:", error instanceof Error ? error.message : "unknown error");
+      }
+    });
+  }
   return { success: publish ? "Your story is now public." : "Your story is now unpublished." };
 }
 
@@ -293,6 +329,14 @@ export async function saveChapterAction(input: unknown): Promise<StudioActionSta
       }
     }
   }
+  const savedChapterId = result.data.id;
+  after(async () => {
+    try {
+      await indexChapter(savedChapterId, current.user.id);
+    } catch (error) {
+      console.error("Chapter indexing failed:", error instanceof Error ? error.message : "unknown error");
+    }
+  });
   revalidatePath(`/studio/story/${story.id}`);
   revalidatePath(`/studio/story/${story.id}/chapter/${result.data.id}`);
   revalidatePath(`/story/${story.slug}`);
