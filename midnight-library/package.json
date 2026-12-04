@@ -12,6 +12,7 @@
     "format": "prettier --write .",
     "e2e": "playwright test",
     "seed": "node --env-file=.env.local --import tsx scripts/seed-dev.ts",
+    "make-admin": "node --env-file=.env.local --import tsx scripts/make-admin.ts",
     "qa:screens": "tsx scripts/qa-screens.ts"
   },
   "dependencies": {

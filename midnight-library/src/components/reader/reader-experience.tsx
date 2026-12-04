@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import {
   ArrowLeft,
   Bookmark,
@@ -1267,6 +1268,8 @@ export function ReaderExperience({
                           result.success ??
                           "Your report was sent.",
                       );
+                      if (result.error) toast.error(result.error);
+                      else toast.success(result.success ?? "Your report was sent.");
                       if (!result.error) closePanel();
                     });
                   }}

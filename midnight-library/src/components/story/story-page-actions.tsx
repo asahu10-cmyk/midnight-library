@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { toast } from "sonner";
 import {
   addToLibraryAction,
   deleteReviewAction,
@@ -40,6 +41,11 @@ export function StoryActions({
     initialState,
   );
   const [shareMessage, setShareMessage] = useState("");
+
+  useEffect(() => {
+    if (reportState.success) toast.success(reportState.success);
+    if (reportState.error) toast.error(reportState.error);
+  }, [reportState.error, reportState.success]);
 
   const following = followState.following ?? initialFollowing;
 

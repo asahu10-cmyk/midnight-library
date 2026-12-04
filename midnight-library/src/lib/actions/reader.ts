@@ -282,6 +282,13 @@ export async function addReaderCommentAction(
     };
   const current = await currentUser();
   if (!current) return { error: "Sign in to leave a whisper." };
+  const { data: suspension } = await current.supabase.from("profiles")
+    .select("suspended_until")
+    .eq("id", current.user.id)
+    .maybeSingle();
+  if (suspension?.suspended_until && Date.parse(suspension.suspended_until) > Date.now()) {
+    return { error: "Your account is suspended and cannot post comments." };
+  }
   const access = await accessibleChapter(
     current.supabase,
     parsed.data.chapterId,
@@ -346,6 +353,13 @@ export async function editReaderCommentAction(input: unknown): Promise<{ error?:
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Write a comment first." };
   const current = await currentUser();
   if (!current) return { error: "Sign in to edit your comment." };
+  const { data: suspension } = await current.supabase.from("profiles")
+    .select("suspended_until")
+    .eq("id", current.user.id)
+    .maybeSingle();
+  if (suspension?.suspended_until && Date.parse(suspension.suspended_until) > Date.now()) {
+    return { error: "Your account is suspended and cannot edit comments." };
+  }
   const body = toPlainCommentText(parsed.data.body);
   const cleanBody = commentBodySchema.safeParse(body);
   if (!cleanBody.success) return { error: "Write a plain-text comment first." };

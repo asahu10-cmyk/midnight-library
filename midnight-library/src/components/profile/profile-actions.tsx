@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useOptimistic, useState, useTransition } from "react";
+import { useActionState, useEffect, useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Flag } from "lucide-react";
+import { toast } from "sonner";
 import { GlowButton } from "@/components/glass/primitives";
 import { reportProfileAction, toggleFollowAction, type ProfileActionState } from "@/lib/actions/profile";
 
@@ -69,6 +70,10 @@ export function FollowButton({
 
 export function ReportProfile({ targetId, signedIn }: { targetId: string; signedIn: boolean }) {
   const [state, action, pending] = useActionState(reportProfileAction, initialReportState);
+  useEffect(() => {
+    if (state.success) toast.success(state.success);
+    if (state.error) toast.error(state.error);
+  }, [state.error, state.success]);
   if (!signedIn) return <Link className="text-sm text-[var(--text-muted)] underline underline-offset-4" href="/login">Sign in to report</Link>;
 
   return (
@@ -81,16 +86,19 @@ export function ReportProfile({ targetId, signedIn }: { targetId: string; signed
         <label className="block text-sm">
           Reason
           <select className="glass-select mt-2" name="reason" defaultValue="inappropriate" required>
-            <option value="spam">Spam</option>
+            <option value="copyright">Copyright concern</option>
+            <option value="sexual_minors">Sexual content involving minors</option>
+            <option value="sexual_content">Sexual content</option>
+            <option value="hate">Hate speech</option>
             <option value="harassment">Harassment</option>
-            <option value="inappropriate">Inappropriate content</option>
-            <option value="impersonation">Impersonation</option>
+            <option value="spam">Spam</option>
+            <option value="violence">Violence</option>
             <option value="other">Other</option>
           </select>
         </label>
         <label className="block text-sm">
           Note (optional)
-          <input className="glass-input mt-2" name="note" maxLength={500} />
+          <input className="glass-input mt-2" name="note" maxLength={1000} />
         </label>
         <GlowButton type="submit" variant="glass" loading={pending}>Send report</GlowButton>
         {(state.error || state.success) && (

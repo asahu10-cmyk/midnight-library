@@ -42,7 +42,14 @@ export function AppShell({
           return <Link key={String(label)} href={String(href)} className="flex min-h-11 min-w-11 flex-col items-center justify-center rounded-full text-[10px]" aria-label={String(label)}><NavIcon size={18} /><span>{String(label)}</span></Link>;
         })}
       </nav>
-      <footer className="mx-auto max-w-6xl px-4 py-6 text-xs text-[var(--text-muted)]"><span className="font-[family-name:var(--font-playfair)]">Midnight Library</span></footer>
+      <footer className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center sm:justify-between">
+        <span className="font-[family-name:var(--font-playfair)]">Midnight Library</span>
+        <nav className="flex flex-wrap gap-x-4 gap-y-2" aria-label="Legal">
+          {[["Terms", "terms"], ["Privacy", "privacy"], ["Content policy", "content-policy"], ["DMCA", "dmca"], ["Community", "community-guidelines"], ["Contact", "contact"]].map(([label, slug]) => (
+            <Link key={slug} href={`/legal/${slug}`} className="min-h-9 inline-flex items-center hover:text-[var(--text-soft)] hover:underline">{label}</Link>
+          ))}
+        </nav>
+      </footer>
     </div>
   );
 }

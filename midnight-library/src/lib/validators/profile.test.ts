@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   passwordChangeSchema,
+  profileReportSchema,
   profileSettingsSchema,
   usernameChangeSchema,
 } from "./profile";
@@ -33,5 +34,11 @@ describe("profile validators", () => {
         confirmPassword: "different",
       }).success,
     ).toBe(false);
+  });
+
+  it("only accepts report reasons supported by the moderation queue", () => {
+    const targetId = "73c81f6b-bbb6-4f2e-bd2f-6d3ed450b0fe";
+    expect(profileReportSchema.safeParse({ targetId, reason: "harassment", note: "" }).success).toBe(true);
+    expect(profileReportSchema.safeParse({ targetId, reason: "impersonation", note: "" }).success).toBe(false);
   });
 });

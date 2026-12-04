@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  experimental: {
+    authInterrupts: true,
+  },
   cacheComponents: true,
   partialPrefetching: true,
   allowedDevOrigins: ["*.app.github.dev", "localhost"],

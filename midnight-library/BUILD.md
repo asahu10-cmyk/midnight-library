@@ -45,3 +45,5 @@ Each phase's prompt file lists the work. A phase passes only when **all** of the
 
 ## 7. AI add-on phases (reordered after P12)
 P16–P18 run after P12 and before P13, per the founder's requested phase order. Follow `docs/08-ai-features.md`; they must pass the design checklist in `docs/03-design-system.md` §10. `ANTHROPIC_API_KEY` is optional: if missing, set `AI_ENABLED=false` and continue; never block the build on it.
+
+`scripts/setup-supabase.sh` defers migration `0007_ai_rag.sql` and the `embed` function by default. Apply/deploy them only during P16 by explicitly setting `APPLY_AI_MIGRATION=true`; keep `SKIP_EMBED_DEPLOY=true` until the P16 deployment step is ready.

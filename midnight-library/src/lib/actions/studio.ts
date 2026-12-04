@@ -13,7 +13,16 @@ export type StudioActionState = { error?: string; success?: string };
 async function signedIn() {
   const supabase = await createClient();
   const { data: { user }, error } = await supabase.auth.getUser();
-  return error || !user ? null : { user, supabase };
+  if (error || !user) return null;
+  const { data: profile } = await supabase.from("profiles")
+    .select("suspended_until")
+    .eq("id", user.id)
+    .maybeSingle();
+  return {
+    user,
+    supabase,
+    suspended: Boolean(profile?.suspended_until && Date.parse(profile.suspended_until) > Date.now()),
+  };
 }
 
 function parseStoryForm(formData: FormData) {
@@ -56,6 +65,7 @@ export async function saveStoryAction(
   }
   const current = await signedIn();
   if (!current) return { error: "Sign in to use the writer studio." };
+  if (current.suspended) return { error: "Your account is suspended and cannot publish or edit stories." };
   const admin = createAdminClient();
   const values = {
     title: parsed.data.title,
@@ -122,6 +132,7 @@ export async function saveStoryAction(
 export async function setStoryPublishedAction(storyId: string, publish: boolean) {
   const current = await signedIn();
   if (!current) return { error: "Sign in to manage this story." };
+  if (current.suspended) return { error: "Your account is suspended and cannot publish stories." };
   const admin = createAdminClient();
   const { data: story } = await admin.from("stories")
     .select("id,author_id,rights_confirmed,slug")
@@ -149,6 +160,7 @@ export async function setStoryPublishedAction(storyId: string, publish: boolean)
 export async function createChapterAction(storyId: string) {
   const current = await signedIn();
   if (!current) return { error: "Sign in to create a chapter." };
+  if (current.suspended) return { error: "Your account is suspended and cannot create chapters." };
   const admin = createAdminClient();
   const { data: story } = await admin.from("stories").select("id,author_id").eq("id", storyId).maybeSingle();
   if (!story || story.author_id !== current.user.id) return { error: "You cannot add chapters to this story." };
@@ -168,6 +180,7 @@ export async function createChapterAction(storyId: string) {
 export async function deleteChapterAction(storyId: string, chapterId: string) {
   const current = await signedIn();
   if (!current) return { error: "Sign in to delete this chapter." };
+  if (current.suspended) return { error: "Your account is suspended and cannot edit chapters." };
   const admin = createAdminClient();
   const { data: story } = await admin.from("stories").select("id,author_id,slug").eq("id", storyId).maybeSingle();
   if (!story || story.author_id !== current.user.id) return { error: "You cannot edit this story." };
@@ -187,6 +200,7 @@ export async function deleteChapterAction(storyId: string, chapterId: string) {
 export async function reorderChaptersAction(storyId: string, chapterIds: string[]) {
   const current = await signedIn();
   if (!current) return { error: "Sign in to reorder chapters." };
+  if (current.suspended) return { error: "Your account is suspended and cannot edit chapters." };
   if (!Array.isArray(chapterIds) || chapterIds.length > 1000 || chapterIds.some((id) => !/^[0-9a-f-]{36}$/i.test(id))) {
     return { error: "The chapter order is invalid." };
   }
@@ -208,6 +222,7 @@ export async function saveChapterAction(input: unknown): Promise<StudioActionSta
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the chapter and try again." };
   const current = await signedIn();
   if (!current) return { error: "Sign in to save your chapter." };
+  if (current.suspended) return { error: "Your account is suspended and cannot publish or edit chapters." };
   const admin = createAdminClient();
   const { data: story } = await admin.from("stories")
     .select("id,author_id,rights_confirmed,is_published,slug")

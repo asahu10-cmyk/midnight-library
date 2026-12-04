@@ -153,14 +153,14 @@ isOneToOne: true
                   ]
                 },"comments": {
                   Row: {
-                    "body": string,"chapter_id": string,"created_at": string,"id": string,"is_hidden": boolean,"parent_id": string | null,"updated_at": string,"user_id": string
+                    "body": string,"chapter_id": string,"created_at": string,"hidden_by_reports": boolean,"id": string,"is_hidden": boolean,"parent_id": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "body": string,"chapter_id": string,"created_at"?: string,"id"?: string,"is_hidden"?: boolean,"parent_id"?: string | null,"updated_at"?: string,"user_id": string
+                    "body": string,"chapter_id": string,"created_at"?: string,"hidden_by_reports"?: boolean,"id"?: string,"is_hidden"?: boolean,"parent_id"?: string | null,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "body"?: string,"chapter_id"?: string,"created_at"?: string,"id"?: string,"is_hidden"?: boolean,"parent_id"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "body"?: string,"chapter_id"?: string,"created_at"?: string,"hidden_by_reports"?: boolean,"id"?: string,"is_hidden"?: boolean,"parent_id"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -619,6 +619,9 @@ isOneToOne: false
                            },
 "is_staff":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"is_user_active":
+{ Args: { "uid": string }; Returns: boolean
                            },
 "library_with_progress":
 { Args: { "uid": string }; Returns: {

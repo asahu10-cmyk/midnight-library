@@ -2,12 +2,11 @@
 
 ## A. Supabase (production)
 1. Create a **production** project (keep a separate one for staging if you can).
-2. Link and push the schema:
+2. Link and push the schema with the repository script:
 ```bash
-npx supabase login
-npx supabase link --project-ref YOUR_PROJECT_REF
-npx supabase db push
+bash scripts/setup-supabase.sh
 ```
+The script deliberately defers migration `0007_ai_rag.sql` and the `embed` function until P16. Do not run a plain `supabase db push` before then. During P16 only, explicitly set `APPLY_AI_MIGRATION=true` and follow that phase's deployment steps.
 3. Auth → URL Configuration: Site URL = `https://yourdomain.com`; add redirect URLs `https://yourdomain.com/**` and the Vercel preview pattern `https://*-yourteam.vercel.app/**`.
 4. Auth → Providers: enable Google (create OAuth client in Google Cloud Console; redirect URI = `https://YOUR_REF.supabase.co/auth/v1/callback`).
 5. Auth → SMTP: use Resend SMTP (host `smtp.resend.com`, port 465, user `resend`, pass = API key) so auth emails send from your domain.
@@ -44,3 +43,6 @@ Workflow runs on PR: install → lint → typecheck → unit tests → build →
 
 ## G. Rollback
 Vercel → Deployments → Promote a previous deployment. For DB, write a forward "down" migration; never reset production.
+
+## H. Local administrator promotion
+From a trusted local checkout with `.env.local` configured, run `pnpm make-admin account@example.com`. The script promotes an existing account by exact email using the service-role key and refuses to run in production deployments. Never commit or share the key.

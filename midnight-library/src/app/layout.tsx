@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import type { ReactNode } from "react";
 import { Inter, Lexend, Literata, Playfair_Display } from "next/font/google";
+import { Toaster } from "sonner";
+import { CookieConsent } from "@/components/legal/cookie-consent";
 import "./globals.css";
 
 const inter = Inter({
@@ -41,7 +44,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     >
       <body className="min-h-full">
         <div className="aurora-background" aria-hidden="true" />
+        <Suspense fallback={null}>
+          <CookieConsent />
+        </Suspense>
         {children}
+        <Toaster position="top-center" offset={80} theme="dark" />
       </body>
     </html>
   );

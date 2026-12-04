@@ -269,6 +269,7 @@ export async function reportProfileAction(
     reason: parsed.data.reason,
     note: parsed.data.note || null,
   });
+  if (error?.code === "23505") return { success: "You have already reported this profile." };
   if (error) return { error: "Your report could not be submitted. Please try again." };
   return { success: "Thank you. The report has been sent to the moderation team." };
 }

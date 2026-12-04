@@ -40,6 +40,15 @@ export const profileIdSchema = z.uuid();
 
 export const profileReportSchema = z.object({
   targetId: z.uuid(),
-  reason: z.enum(["spam", "harassment", "inappropriate", "impersonation", "other"]),
-  note: z.string().trim().max(500),
+  reason: z.enum([
+    "copyright",
+    "sexual_minors",
+    "sexual_content",
+    "hate",
+    "harassment",
+    "spam",
+    "violence",
+    "other",
+  ]),
+  note: z.string().trim().max(1000),
 });

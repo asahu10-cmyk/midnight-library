@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
 
 type Comment = {
   id: string;
@@ -199,6 +200,8 @@ export function CommentsPanel({
       note: reportNote,
     });
     setError(result.error ?? result.success ?? "");
+    if (result.error) toast.error(result.error);
+    else if (result.success) toast.success(result.success);
     setReporting(null);
     setReportNote("");
   }

@@ -17,7 +17,16 @@ export type StoryActionState = { error?: string; success?: string; following?: b
 async function signedIn() {
   const supabase = await createClient();
   const { data: { user }, error } = await supabase.auth.getUser();
-  return error || !user ? null : { supabase, user };
+  if (error || !user) return null;
+  const { data: profile } = await supabase.from("profiles")
+    .select("suspended_until")
+    .eq("id", user.id)
+    .maybeSingle();
+  return {
+    supabase,
+    user,
+    suspended: Boolean(profile?.suspended_until && Date.parse(profile.suspended_until) > Date.now()),
+  };
 }
 
 async function publicStory(supabase: Awaited<ReturnType<typeof createClient>>, storyId: string) {
@@ -131,6 +140,7 @@ export async function saveReviewAction(
   }
   const current = await signedIn();
   if (!current) return { error: "Sign in to leave a review." };
+  if (current.suspended) return { error: "Your account is suspended and cannot publish reviews." };
   const story = await publicStory(current.supabase, parsed.data.storyId);
   if (!story || story.author_id === current.user.id) {
     return { error: "You cannot review this story." };

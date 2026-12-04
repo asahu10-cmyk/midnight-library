@@ -23,6 +23,8 @@ type Props = {
 
 const CHAPTERS_PER_PAGE = 20;
 
+export const instant = false;
+
 async function loadStory(slug: string) {
   const supabase = await createClient();
   const { data: story, error } = await supabase
