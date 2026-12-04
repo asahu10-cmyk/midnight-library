@@ -13,12 +13,12 @@
 - [x] P10 Writer studio (prompts/08-writer-studio.md)
 - [x] P11 Social + notifications (prompts/09-social.md)
 - [ ] P12 Moderation, admin, legal (prompts/10-moderation-admin.md)
-- [ ] P13 SEO, PWA, performance (prompts/11-seo-pwa-perf.md)
-- [ ] P14 Tests + CI (prompts/12-testing-ci.md)
-- [ ] P15 Hardening + deploy prep (prompts/13-deploy-launch.md)
 - [ ] P16 AI foundation (prompts/14-ai-foundation.md)
 - [ ] P17 Smart search, Similar, Ask the Archive (prompts/15-smart-search-ask.md)
 - [ ] P18 Muse writing assistant (prompts/16-muse-writing-assistant.md)
+- [ ] P13 SEO, PWA, performance (prompts/11-seo-pwa-perf.md)
+- [ ] P14 Tests + CI (prompts/12-testing-ci.md)
+- [ ] P15 Hardening + deploy prep (prompts/13-deploy-launch.md)
 
 ## Log
 (append dated notes: decisions, workarounds, blockers)
@@ -36,3 +36,4 @@
 - P10 gates pass: lint, typecheck, 17 tests, production build, protected-route/cron/health smoke, offline local-draft recovery, and ten mobile/desktop screenshot + axe checks are green (`qa/screenshots/p10/`). Design QA used production-disabled fixture routes; live `/studio` was verified to redirect unauthenticated visitors rather than creating a test writer in the linked production project.
 - 2026-12-04: AI add-on integrated per `AI-ADDON.md`: added `docs/08-ai-features.md`, migration `0007_ai_rag.sql`, Supabase `embed` Edge Function, and prompts for P16-P18. Added optional AI env settings, non-blocking Edge Function deployment to `setup-supabase.sh`, AI server/security rules, and BUILD instructions. No AI migration or deployment run during integration; P16 will apply it. Anthropic key is optional and `AI_ENABLED` defaults false unless the key is present.
 - 2026-12-04 P11: added threaded plain-text comments with a database-backed 10-per-60-second user limit, ownership-checked edit/delete/report actions, in-app comment/follower triggers, notifications list and realtime unread bell, email preferences and signed unsubscribe links, and follower lists. Applied only migration 0008 to the linked production project by temporarily excluding 0007 and explicitly setting `SKIP_EMBED_DEPLOY=true`; no seed/test data was written. Resend credentials are absent, so email sending is safely skipped. Lint, typecheck, 21 tests, build, responsive Playwright/axe checks (390×844, 1280×800) pass. Authenticated publish/comment flows remain unexercised because production test accounts/data were intentionally not created.
+- 2026-12-04: per founder request, reordered execution to P12 → P16 → P17 → P18 → P13 → P14 → P15. AI remains disabled without `ANTHROPIC_API_KEY`; regression checks will cover existing discovery/search, story, reader, and Studio flows.

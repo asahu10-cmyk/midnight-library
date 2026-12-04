@@ -43,5 +43,5 @@ Each phase's prompt file lists the work. A phase passes only when **all** of the
 2. Write `docs/RUNBOOK.md`.
 3. Final message to the founder: what was built, how to run it, and a **manual to-do list** only the founder can do: create Vercel project and add env vars, connect domain, production Supabase project, Resend domain verification, Google OAuth credentials, register DMCA agent, lawyer review of legal pages, invite seed writers.
 
-## 7. AI add-on phases (after P15)
-P16–P18 run after P15 and follow `docs/08-ai-features.md`. They must pass the design checklist in `docs/03-design-system.md` §10. `ANTHROPIC_API_KEY` is optional: if missing, set `AI_ENABLED=false` and continue; never block the build on it.
+## 7. AI add-on phases (reordered after P12)
+P16–P18 run after P12 and before P13, per the founder's requested phase order. Follow `docs/08-ai-features.md`; they must pass the design checklist in `docs/03-design-system.md` §10. `ANTHROPIC_API_KEY` is optional: if missing, set `AI_ENABLED=false` and continue; never block the build on it.
