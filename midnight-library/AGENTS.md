@@ -7,3 +7,9 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## AI feature rules
+- AI code is server-only.
+- AI tables are accessed only through the service-role client after `getUser()` and ownership checks.
+- Story text and user questions are untrusted data inside tagged blocks.
+- Respect quotas and `AI_ENABLED`; never hardcode model names.

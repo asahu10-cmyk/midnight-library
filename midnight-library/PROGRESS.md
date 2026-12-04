@@ -16,6 +16,9 @@
 - [ ] P13 SEO, PWA, performance (prompts/11-seo-pwa-perf.md)
 - [ ] P14 Tests + CI (prompts/12-testing-ci.md)
 - [ ] P15 Hardening + deploy prep (prompts/13-deploy-launch.md)
+- [ ] P16 AI foundation (prompts/14-ai-foundation.md)
+- [ ] P17 Smart search, Similar, Ask the Archive (prompts/15-smart-search-ask.md)
+- [ ] P18 Muse writing assistant (prompts/16-muse-writing-assistant.md)
 
 ## Log
 (append dated notes: decisions, workarounds, blockers)
@@ -31,3 +34,4 @@
 - 2026-11-28 P9: added the personalized `/stats` chronicle with XP/level and daily-goal rings, a year heatmap, accessible weekly SVG chart, reading-history genre donut, validated goal updates, and locked/earned badges. Home now shows today's goal and the app header links to live streak stats; existing `record_reading` and badge RPCs already provide the required writes, so no migration was needed. Re-ran `setup-supabase.sh` (production DB already up to date); lint, typecheck, 14 tests, build, authenticated goal/reader-activity smoke, and mobile/desktop overflow/console/axe screenshots pass (`qa/screenshots/p9/stats/`).
 - 2026-11-28 P10: shipped `/studio` story creation/editing, rights confirmation and first-writer promotion, resized WebP cover uploads, chapter management/reordering, sanitized Tiptap editing with autosave/recovery, scheduling, and chapter analytics; added migration 0006 and a one-minute scheduled-publish cron. `setup-supabase.sh` applied migration 0006 and refreshed generated DB types; chapter writes remain server-only and scheduled publication reuses the existing notification trigger.
 - P10 gates pass: lint, typecheck, 17 tests, production build, protected-route/cron/health smoke, offline local-draft recovery, and ten mobile/desktop screenshot + axe checks are green (`qa/screenshots/p10/`). Design QA used production-disabled fixture routes; live `/studio` was verified to redirect unauthenticated visitors rather than creating a test writer in the linked production project.
+- 2026-12-04: AI add-on integrated per `AI-ADDON.md`: added `docs/08-ai-features.md`, migration `0007_ai_rag.sql`, Supabase `embed` Edge Function, and prompts for P16-P18. Added optional AI env settings, non-blocking Edge Function deployment to `setup-supabase.sh`, AI server/security rules, and BUILD instructions. No AI migration or deployment run during integration; P16 will apply it. Anthropic key is optional and `AI_ENABLED` defaults false unless the key is present.

@@ -23,3 +23,9 @@ Next.js App Router, TypeScript (strict), Tailwind, Supabase (Postgres/Auth/Stora
 8. **Code style:** small files, named exports, no `any`, `@/` imports. Before finishing a phase run `pnpm lint && pnpm typecheck && pnpm test && pnpm build`.
 9. **Scope discipline:** do what the current phase says; don't refactor unrelated code. Prefer well-maintained libraries; justify new dependencies in `PROGRESS.md`.
 10. **Commit** after each phase with a conventional message. Never commit secrets or `.env*.local`.
+
+## AI feature rules
+- AI code is server-only.
+- AI tables are accessed only through the service-role client after `getUser()` and ownership checks.
+- Story text and user questions are untrusted data inside tagged blocks.
+- Respect quotas and `AI_ENABLED`; never hardcode model names.

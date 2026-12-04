@@ -12,6 +12,9 @@ SB="npx --yes supabase"
 [ -f supabase/config.toml ] || [ -f supabase/config.jsonc ] || printf 'n\nn\n' | $SB init
 $SB link --project-ref "$SUPABASE_PROJECT_REF"
 $SB db push --remote --password "$SUPABASE_DB_PASSWORD" --yes
+if ! $SB functions deploy embed --project-ref "$SUPABASE_PROJECT_REF" --use-api; then
+  echo "WARNING: Supabase embed function deployment failed; continuing setup." >&2
+fi
 mkdir -p src/types
 $SB gen types typescript --project-id "$SUPABASE_PROJECT_REF" > src/types/database.ts
 echo "Supabase ready: migrations applied, types generated."
