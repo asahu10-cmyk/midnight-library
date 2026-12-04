@@ -23,6 +23,7 @@ type ChapterRow = {
   view_count: number;
   vote_count: number;
   comment_count: number;
+  ai_assisted: boolean;
   published_at: string | null;
   status: "draft" | "scheduled" | "published";
 };
@@ -38,6 +39,7 @@ function toReaderChapter(chapter: ChapterRow): ReaderChapter {
     viewCount: chapter.view_count,
     voteCount: chapter.vote_count,
     commentCount: chapter.comment_count,
+    aiAssisted: chapter.ai_assisted,
   };
 }
 
@@ -117,7 +119,7 @@ export default async function ReaderPage({ params }: Props) {
   const { data: chapter } = await supabase
     .from("chapters")
     .select(
-      "id,number,title,content_html,word_count,author_note,view_count,vote_count,comment_count,published_at,status",
+      "id,number,title,content_html,word_count,author_note,view_count,vote_count,comment_count,published_at,status,ai_assisted",
     )
     .eq("story_id", story.id)
     .eq("number", chapterNum)

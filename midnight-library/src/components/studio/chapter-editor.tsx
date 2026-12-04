@@ -5,10 +5,12 @@ import { useRouter } from "next/navigation";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
-import { ArrowLeft, Bold, Check, Clock3, Eye, Heading2, Heading3, Italic, List, ListOrdered, Minus, Quote, Redo2, Save, Underline, Undo2, X } from "lucide-react";
+import { ArrowLeft, Bold, Check, Clock3, Eye, Heading2, Heading3, Italic, List, ListOrdered, Minus, Quote, Redo2, Save, Sparkles, Underline, Undo2, X } from "lucide-react";
 import Link from "next/link";
 import { GlassCard, GlassInput } from "@/components/glass/primitives";
 import { saveChapterAction } from "@/lib/actions/studio";
+import { MusePanel, type MuseSelection } from "@/components/studio/muse-panel";
+import { proseToTiptap } from "@/lib/ai/output";
 
 type ChapterData = {
   id: string;
@@ -22,21 +24,25 @@ type ChapterData = {
   updated_at: string;
   number: number;
   word_count: number;
+  ai_assisted: boolean;
 };
 
 type DraftCopy = {
   title: string;
   note: string;
   content: unknown;
+  aiAssisted?: boolean;
   changedAt: number;
 };
 
 export function ChapterEditor({
   story,
   chapter,
+  aiEnabled,
 }: {
   story: { id: string; title: string; slug: string; is_published: boolean };
   chapter: ChapterData;
+  aiEnabled: boolean;
 }) {
   const router = useRouter();
   const [title, setTitle] = useState(chapter.title);
@@ -50,6 +56,8 @@ export function ChapterEditor({
   const [scheduleValue, setScheduleValue] = useState("");
   const [recovered, setRecovered] = useState(false);
   const [online, setOnline] = useState(true);
+  const [aiAssisted, setAiAssisted] = useState(chapter.ai_assisted);
+  const [museSelection, setMuseSelection] = useState<MuseSelection | null>(null);
   const editVersion = useRef(0);
   const saveRef = useRef<(intent: "autosave" | "draft" | "publish" | "schedule") => Promise<boolean>>(async () => false);
   const draftKey = `midnight-library:chapter:${chapter.id}`;
@@ -85,8 +93,8 @@ export function ChapterEditor({
       editVersion.current++;
       setDirty(true);
       setWordCount(countWords(current.getText()));
-      persistLocal({ title, note: authorNote, content: current.getJSON() });
-    }, [authorNote, persistLocal, title]),
+      persistLocal({ title, note: authorNote, content: current.getJSON(), aiAssisted });
+    }, [aiAssisted, authorNote, persistLocal, title]),
   });
 
   useEffect(() => {
@@ -100,6 +108,7 @@ export function ChapterEditor({
           editor.commands.setContent(local.content as never, { emitUpdate: false });
           setTitle(local.title);
           setAuthorNote(local.note);
+          if (typeof local.aiAssisted === "boolean") setAiAssisted(local.aiAssisted);
           setWordCount(countWords(editor.getText()));
           setDirty(true);
           setRecovered(true);
@@ -129,20 +138,21 @@ export function ChapterEditor({
         content: editor.getJSON(),
         html: editor.getHTML(),
         intent,
+        aiAssisted,
         ...(scheduledFor ? { scheduledFor } : {}),
       });
     } catch {
       setSaving(false);
       setDirty(true);
       setMessage("The network interrupted this save. Your work remains on this device and will sync when you reconnect.");
-      persistLocal({ title, note: authorNote, content: editor.getJSON() });
+      persistLocal({ title, note: authorNote, content: editor.getJSON(), aiAssisted });
       return false;
     }
     setSaving(false);
     if (result.error) {
       setDirty(true);
       setMessage(`${result.error} Your work remains saved on this device.`);
-      persistLocal({ title, note: authorNote, content: editor.getJSON() });
+      persistLocal({ title, note: authorNote, content: editor.getJSON(), aiAssisted });
       return false;
     }
     setSavedAt(new Date().toISOString());
@@ -153,7 +163,7 @@ export function ChapterEditor({
     setMessage(result.success ?? "Saved.");
     router.refresh();
     return true;
-  }, [authorNote, chapter.id, dirty, draftKey, editor, persistLocal, router, saving, scheduleValue, story.id, title]);
+  }, [aiAssisted, authorNote, chapter.id, dirty, draftKey, editor, persistLocal, router, saving, scheduleValue, story.id, title]);
 
   useEffect(() => {
     saveRef.current = save;
@@ -205,13 +215,41 @@ export function ChapterEditor({
     editVersion.current++;
     setTitle(value);
     setDirty(true);
-    persistLocal({ title: value, note: authorNote, content: editor?.getJSON() ?? chapter.content });
+    persistLocal({ title: value, note: authorNote, content: editor?.getJSON() ?? chapter.content, aiAssisted });
   }
   function changedNote(value: string) {
     editVersion.current++;
     setAuthorNote(value);
     setDirty(true);
-    persistLocal({ title, note: value, content: editor?.getJSON() ?? chapter.content });
+    persistLocal({ title, note: value, content: editor?.getJSON() ?? chapter.content, aiAssisted });
+  }
+  function changedAiAssisted(value: boolean) {
+    editVersion.current++;
+    setAiAssisted(value);
+    setDirty(true);
+    persistLocal({ title, note: authorNote, content: editor?.getJSON() ?? chapter.content, aiAssisted: value });
+  }
+  const closeMuse = useCallback(() => setMuseSelection(null), []);
+  function openMuse() {
+    if (!editor || !aiEnabled) return;
+    const { from, to } = editor.state.selection;
+    setMuseSelection({
+      from,
+      to,
+      selectedText: editor.state.doc.textBetween(from, to, "\n"),
+      previousText: editor.state.doc.textBetween(0, from, "\n").slice(-24000),
+    });
+  }
+  function insertMuseContent(content: ReturnType<typeof proseToTiptap>, replace: boolean) {
+    if (!editor || !museSelection) return;
+    const range = replace
+      ? { from: museSelection.from, to: museSelection.to }
+      : { from: museSelection.from, to: museSelection.from };
+    editor.chain().focus().insertContentAt(range, content.content).run();
+    setAiAssisted(true);
+    setDirty(true);
+    persistLocal({ title, note: authorNote, content: editor.getJSON(), aiAssisted: true });
+    setMuseSelection(null);
   }
 
   return (
@@ -250,6 +288,7 @@ export function ChapterEditor({
             <span className="mx-1 my-2 w-px shrink-0 bg-white/15" aria-hidden="true" />
             <ToolButton label="Undo" onClick={() => editor?.chain().focus().undo().run()}><Undo2 size={17} /></ToolButton>
             <ToolButton label="Redo" onClick={() => editor?.chain().focus().redo().run()}><Redo2 size={17} /></ToolButton>
+            {aiEnabled && <ToolButton label="Open Muse" onClick={openMuse}><Sparkles size={17} /></ToolButton>}
           </div>}
           {preview ? (
             <ReaderPreview content={editor?.getJSON()} />
@@ -265,6 +304,10 @@ export function ChapterEditor({
           <textarea id="author-note" value={authorNote} onChange={(event) => changedNote(event.target.value)} maxLength={5000} rows={3} placeholder="A brief note for readers…" className="glass-input w-full resize-y rounded-2xl p-4 text-sm" />
           <p className="mt-1 text-right text-xs text-[var(--text-muted)]">{authorNote.length}/5000</p>
         </div>
+        {aiEnabled && <label className="mt-4 flex min-h-11 items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.025] px-4 py-3 text-sm text-[var(--text-soft)]">
+          <input type="checkbox" checked={aiAssisted} onChange={(event) => changedAiAssisted(event.target.checked)} className="accent-violet-300" />
+          <span>This chapter includes AI-assisted writing <span className="text-xs text-[var(--text-muted)]">(disclosed to readers)</span></span>
+        </label>}
         <div className="mt-6 flex flex-col gap-3 rounded-[24px] border border-white/10 bg-white/[0.03] p-4 sm:flex-row sm:items-center sm:justify-between">
           <button type="button" onClick={() => void save("draft")} disabled={saving} className="inline-flex min-h-11 items-center justify-center rounded-full border border-white/20 px-5 text-sm font-medium hover:bg-white/10 disabled:opacity-50">Save draft</button>
           <div className="flex flex-col gap-2 sm:flex-row">
@@ -276,6 +319,12 @@ export function ChapterEditor({
         </div>
         {message && <p className="mt-3 text-sm text-[var(--text-soft)]" role="status">{message}</p>}
       </section>
+      {museSelection && <MusePanel
+        storyId={story.id}
+        selection={museSelection}
+        onClose={closeMuse}
+        onInsert={insertMuseContent}
+      />}
     </main>
   );
 }

@@ -17,6 +17,12 @@ You keep ownership of work you create. When you publish, you confirm that you cr
 
 Do not upload work that infringes another person's rights. We may remove or restrict content in response to reports, legal notices, or policy violations.
 
+## Writing assistance
+
+When AI writing features are enabled, you may choose to send a brief, selected text, story notes, and relevant writing context to our AI provider, Anthropic, to generate suggestions. You choose whether to review, copy, or insert those suggestions. Review all generated material before using or publishing it; it may be inaccurate, unsuitable, or similar to material created for others. You remain responsible for your work, including its originality, rights, and compliance with these terms and our policies. Mark chapters that include AI-assisted writing so readers can see that disclosure.
+
+Anthropic's [commercial API terms](https://www.anthropic.com/legal/commercial-terms) state that customer content is not used to train its models by default. AI features may be unavailable, change, or be subject to additional provider terms.
+
 ## Acceptable use and moderation
 
 Do not use the service for unlawful activity, harassment, exploitation, spam, or content prohibited by our policies. We may review reports, hide content, remove stories, issue warnings, or suspend accounts. Repeated copyright infringement may result in account termination.

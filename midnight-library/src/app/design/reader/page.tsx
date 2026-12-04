@@ -30,6 +30,7 @@ export default function ReaderDesignPreview() {
           viewCount: 128,
           voteCount: 12,
           commentCount: 3,
+          aiAssisted: true,
         }}
         nextNumber={4}
         chapters={[

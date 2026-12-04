@@ -22,6 +22,7 @@ export const chapterSaveSchema = z.object({
   authorNote: z.string().trim().max(5000),
   html: z.string().max(100_000),
   content: z.unknown(),
+  aiAssisted: z.boolean().optional(),
   intent: z.enum(["draft", "publish", "schedule", "autosave"]),
   scheduledFor: z.string().datetime().optional(),
 });

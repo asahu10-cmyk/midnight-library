@@ -19,6 +19,10 @@ Mark adult themes accurately. Mature stories are available only to adults who co
 
 Publish only writing you created or have permission to share. For a copyright concern, follow the process on our [DMCA page](/legal/dmca). We may remove reported material while a notice is reviewed.
 
+## AI-assisted writing
+
+AI writing assistance is optional and does not change these content rules. You are responsible for reviewing AI-generated text and for having the rights needed to publish it. Do not use AI features to generate or disguise prohibited material, imitate a named living author, or evade moderation. Mark chapters that include AI-assisted writing so readers receive a clear disclosure.
+
 ## Enforcement
 
 Use the in-product report controls to flag a story, chapter, comment, or profile. We may hide content, unpublish a story, remove material, warn an account, or suspend access. Repeated copyright infringement may lead to account termination.

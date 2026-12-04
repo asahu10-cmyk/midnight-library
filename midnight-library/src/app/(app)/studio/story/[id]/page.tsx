@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/glass/primitives";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { aiConfig } from "@/lib/ai/config";
+import { VoiceMemoryPanel } from "@/components/studio/voice-memory-panel";
 
 export const instant = false;
 
@@ -34,6 +35,13 @@ async function ManageStoryContent({ params }: { params: Promise<{ id: string }> 
   const { data: chapters } = await admin.from("chapters")
     .select("id,number,title,status,word_count,scheduled_for,view_count,vote_count")
     .eq("story_id", story.id).order("number", { ascending: true });
+  const { data: bible, error: bibleError } = aiConfig.enabled
+    ? await admin.from("story_bible")
+      .select("author_notes,world_notes,characters,style_profile")
+      .eq("story_id", story.id)
+      .maybeSingle()
+    : { data: null, error: null };
+  if (bibleError) throw new Error("Story voice and memory could not be loaded.");
 
   return (
       <main className="page-enter mx-auto max-w-6xl px-4 py-8 sm:py-12">
@@ -43,6 +51,13 @@ async function ManageStoryContent({ params }: { params: Promise<{ id: string }> 
           <h1 className="mt-2 font-[family-name:var(--font-playfair)] text-4xl font-semibold">{story.title}</h1>
         </div>
         <ChapterManager story={story} chapters={(chapters ?? []) as StudioChapter[]} aiEnabled={aiConfig.enabled} />
+        {aiConfig.enabled && <VoiceMemoryPanel
+          storyId={story.id}
+          authorNotes={bible?.author_notes ?? ""}
+          worldNotes={bible?.world_notes ?? ""}
+          characters={bible?.characters ?? []}
+          styleProfile={bible?.style_profile ?? {}}
+        />}
       </main>
   );
 }

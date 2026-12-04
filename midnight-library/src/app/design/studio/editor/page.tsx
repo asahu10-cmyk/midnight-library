@@ -24,6 +24,8 @@ export default function ChapterEditorDesignPreview() {
       updated_at: "2026-01-01T00:00:00.000Z",
       number: 1,
       word_count: 36,
+      ai_assisted: false,
     }}
+    aiEnabled
   /></Suspense>;
 }

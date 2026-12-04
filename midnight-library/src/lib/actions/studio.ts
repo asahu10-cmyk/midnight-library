@@ -300,6 +300,7 @@ export async function saveChapterAction(input: unknown): Promise<StudioActionSta
     content: safeContent as never,
     content_html: safeHtml,
     word_count: wordCount,
+    ...(parsed.data.aiAssisted !== undefined ? { ai_assisted: parsed.data.aiAssisted } : {}),
     ...(status ? { status } : {}),
     ...(parsed.data.intent === "publish" ? { published_at: new Date().toISOString(), scheduled_for: null } : {}),
     ...(parsed.data.intent === "schedule" ? { scheduled_for: parsed.data.scheduledFor, published_at: null } : {}),

@@ -63,6 +63,7 @@ export type ReaderChapter = {
   viewCount: number;
   voteCount: number;
   commentCount: number;
+  aiAssisted: boolean;
 };
 
 type ReaderComment = {
@@ -140,6 +141,7 @@ function toNode(data: {
     view_count: number;
     vote_count: number;
     comment_count: number;
+    ai_assisted: boolean;
   };
   nextNumber: number | null;
   comments?: Array<{
@@ -160,6 +162,7 @@ function toNode(data: {
     viewCount: data.chapter.view_count,
     voteCount: data.chapter.vote_count,
     commentCount: data.chapter.comment_count,
+    aiAssisted: data.chapter.ai_assisted,
     nextNumber: data.nextNumber,
     comments: (data.comments ?? []).map((comment) => ({
       id: comment.id,
@@ -223,7 +226,10 @@ const ReaderArticle = memo(function ReaderArticle({
       aria-label={`Chapter ${chapter.number}: ${chapter.title}`}
     >
       <header className="reader-chapter-heading">
-        <p className="reader-kicker">Chapter {chapter.number}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="reader-kicker">Chapter {chapter.number}</p>
+          {chapter.aiAssisted && <span className="rounded-full border border-violet-200/20 bg-violet-200/[0.08] px-2.5 py-1 text-[0.65rem] font-medium tracking-wide text-violet-100/80">AI-assisted</span>}
+        </div>
         <h1>{chapter.title}</h1>
       </header>
       <div

@@ -44,7 +44,7 @@ export async function GET(
   const { data: chapter } = await supabase
     .from("chapters")
     .select(
-      "id,number,title,content_html,word_count,author_note,view_count,vote_count,comment_count,published_at",
+      "id,number,title,content_html,word_count,author_note,view_count,vote_count,comment_count,published_at,ai_assisted",
     )
     .eq("story_id", story.id)
     .eq("number", number)

@@ -15,6 +15,12 @@ The service and its infrastructure may process basic device, security, and diagn
 
 Information is used to operate accounts, display public profiles and published work, save reading progress, deliver notifications, respond to safety and copyright reports, prevent abuse, and meet legal obligations. Public profile details and published writing are visible to other visitors.
 
+## AI features
+
+When AI features are enabled and you choose to use them, the request and relevant context may include your prompt, selected or recent chapter text, story details, continuity notes, and writing samples. We send that information and the generated response to Anthropic's commercial API to provide the requested feature. Anthropic's [commercial API terms](https://www.anthropic.com/legal/commercial-terms) state that customer content is not used to train its models by default. Provider processing and retention remain subject to the applicable commercial terms and [data processing addendum](https://www.anthropic.com/legal/data-processing-addendum); we do not promise zero retention.
+
+We also use our database and hosting providers to store story context, AI usage limits, and (where enabled) embeddings for story search and retrieval. We use AI requests to operate the feature and record usage for quota enforcement. We do not submit AI prompts as provider feedback. Use AI features only with information you are comfortable having processed for that request.
+
 ## Cookies and analytics
 
 The site uses a necessary cookie to remember your optional analytics choice. Optional analytics must not load before consent where consent is required. You can decline optional analytics using the banner; the service remains usable.

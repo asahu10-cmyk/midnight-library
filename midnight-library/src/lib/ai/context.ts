@@ -2,6 +2,7 @@ import "server-only";
 
 import { htmlToText } from "@/lib/ai/chunk";
 import { fitWordBudget } from "@/lib/ai/context-budget";
+import { selectVoiceSampleChapters } from "@/lib/ai/context-samples";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { assertAiUser } from "@/lib/ai/usage";
 
@@ -13,6 +14,7 @@ export type WriterContextInput = {
   brief: string;
   previousText?: string;
   styleSample?: string;
+  matchStyle?: boolean;
   useStoryMemory?: boolean;
 };
 
@@ -72,14 +74,14 @@ export async function buildWriterContext(input: WriterContextInput): Promise<Wri
   });
   const safeChapters = chapters ?? [];
   const coldStart = safeChapters.length === 0;
-  const authorSamples = safeChapters
-    .filter((chapter) => !chapter.ai_assisted && chapter.word_count >= 500)
-    .slice(-3)
-    .map((chapter) => {
-      const sample = htmlToText(chapter.content_html).split(/\s+/).slice(0, 900).join(" ");
-      return `<voice_sample chapter="${chapter.number}">\n${sample}\n</voice_sample>`;
-    });
-  if (input.styleSample?.trim()) {
+  const authorSamples = input.matchStyle === false
+    ? []
+    : selectVoiceSampleChapters(safeChapters)
+      .map((chapter) => {
+        const sample = htmlToText(chapter.content_html).split(/\s+/).slice(0, 900).join(" ");
+        return `<voice_sample chapter="${chapter.number}">\n${sample}\n</voice_sample>`;
+      });
+  if (input.matchStyle !== false && input.styleSample?.trim()) {
     authorSamples.unshift(`<pasted_style_sample>\n${input.styleSample.trim().slice(0, 6000)}\n</pasted_style_sample>`);
   }
 
@@ -97,19 +99,21 @@ export async function buildWriterContext(input: WriterContextInput): Promise<Wri
         const summary = summaryByChapter.get(chapter.id);
         return summary ? [`[Chapter ${chapter.number}] ${summary}`] : [];
       });
-  const memoryBudget = fitWordBudget(
-    [
-      bible?.characters ? `Characters: ${JSON.stringify(bible.characters)}` : "",
-      bible?.world_notes ? `World notes: ${bible.world_notes}` : "",
-      bible?.author_notes ? `Author notes: ${bible.author_notes}` : "",
-      ...orderedMemory,
-    ],
-    2200,
-  ).join("\n");
+  const memoryBudget = input.useStoryMemory === false
+    ? ""
+    : fitWordBudget(
+      [
+        bible?.characters ? `Characters: ${JSON.stringify(bible.characters)}` : "",
+        bible?.world_notes ? `World notes: ${bible.world_notes}` : "",
+        bible?.author_notes ? `Author notes: ${bible.author_notes}` : "",
+        ...orderedMemory,
+      ],
+      2200,
+    ).join("\n");
   const publishedChapters = safeChapters.filter((chapter) => chapter.status === "published");
   const maxChapter = publishedChapters.at(-1)?.number ?? 0;
   let relevantPassages: WriterContext["relevantPassages"] = [];
-  if (input.brief.trim() && maxChapter > 0) {
+  if (input.useStoryMemory !== false && input.brief.trim() && maxChapter > 0) {
     const { embedTexts } = await import("@/lib/ai/embed");
     const [embedding] = await embedTexts([input.brief.slice(0, 4000)]);
     const { data: passages, error: passageError } = await admin.rpc("match_story_chunks", {
@@ -139,7 +143,7 @@ export async function buildWriterContext(input: WriterContextInput): Promise<Wri
       maturity: story.maturity,
       genres,
     },
-    styleProfile: bible?.style_profile as Record<string, unknown> | null,
+    styleProfile: input.matchStyle === false ? null : bible?.style_profile as Record<string, unknown> | null,
     voiceSamples: authorSamples,
     storyMemory: memoryBudget,
     relevantPassages,
@@ -149,15 +153,18 @@ export async function buildWriterContext(input: WriterContextInput): Promise<Wri
 }
 
 export function renderWriterContext(context: WriterContext) {
-  const { story } = context;
+  const safeJson = (value: unknown) => JSON.stringify(value)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026");
   return [
-    `<story>\nTitle: ${story.title}\nGenres: ${story.genres.join(", ")}\nTags: ${story.tags.join(", ")}\nMaturity: ${story.maturity}\nBlurb: ${story.blurb}\n</story>`,
-    context.styleProfile ? `<style_profile>\n${JSON.stringify(context.styleProfile)}\n</style_profile>` : "",
-    context.voiceSamples.length ? `<voice_samples>\n${context.voiceSamples.join("\n")}\n</voice_samples>` : "",
-    context.storyMemory ? `<story_memory>\n${context.storyMemory}\n</story_memory>` : "",
+    `<story_data>${safeJson(context.story)}</story_data>`,
+    context.styleProfile ? `<style_profile_data>${safeJson(context.styleProfile)}</style_profile_data>` : "",
+    context.voiceSamples.length ? `<voice_samples_data>${safeJson(context.voiceSamples)}</voice_samples_data>` : "",
+    context.storyMemory ? `<story_memory_data>${safeJson(context.storyMemory)}</story_memory_data>` : "",
     context.relevantPassages.length
-      ? `<relevant_passages>\n${context.relevantPassages.map((passage) => `[Chapter ${passage.chapterNumber}] ${passage.content}`).join("\n")}\n</relevant_passages>`
+      ? `<relevant_passages_data>${safeJson(context.relevantPassages)}</relevant_passages_data>`
       : "",
-    context.previousText ? `<previous_text>\n${context.previousText}\n</previous_text>` : "",
+    context.previousText ? `<previous_text_data>${safeJson(context.previousText)}</previous_text_data>` : "",
   ].filter(Boolean).join("\n\n");
 }

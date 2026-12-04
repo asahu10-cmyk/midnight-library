@@ -5,6 +5,7 @@ import { ChapterEditor } from "@/components/studio/chapter-editor";
 import { Skeleton } from "@/components/glass/primitives";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { aiConfig } from "@/lib/ai/config";
 
 export const instant = false;
 
@@ -33,9 +34,9 @@ async function EditChapterContent({
   const [{ data: story }, { data: chapter }] = await Promise.all([
     admin.from("stories").select("id,title,slug,is_published,author_id").eq("id", id).maybeSingle(),
     admin.from("chapters")
-      .select("id,story_id,title,content,content_html,author_note,status,scheduled_for,updated_at,number,word_count")
+      .select("id,story_id,title,content,content_html,author_note,status,scheduled_for,updated_at,number,word_count,ai_assisted")
       .eq("id", chapterId).eq("story_id", id).maybeSingle(),
   ]);
   if (!story || story.author_id !== current.user.id || !chapter) notFound();
-  return <ChapterEditor story={story} chapter={chapter} />;
+  return <ChapterEditor story={story} chapter={chapter} aiEnabled={aiConfig.enabled} />;
 }
