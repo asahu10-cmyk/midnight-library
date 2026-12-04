@@ -13,6 +13,7 @@ import {
   List,
   MessageCircle,
   Settings2,
+  Sparkles,
   X,
 } from "lucide-react";
 import {
@@ -25,6 +26,7 @@ import {
   useTransition,
 } from "react";
 import { CommentsPanel } from "@/components/reader/comments-panel";
+import { AskArchivePanel } from "@/components/reader/ask-archive-panel";
 import {
   readerSettingsSchema,
   type ReaderSettingsInput,
@@ -110,6 +112,7 @@ type Props = {
   initialComments: ReaderComment[];
   bookmarks: BookmarkItem[];
   initialSettings: Record<string, unknown> | null;
+  aiEnabled: boolean;
 };
 
 const DEFAULT_SETTINGS: ReaderSettingsInput = {
@@ -338,6 +341,7 @@ export function ReaderExperience({
   initialComments,
   bookmarks: initialBookmarks,
   initialSettings,
+  aiEnabled,
 }: Props) {
   const initialNode = useMemo(
     () => ({
@@ -352,7 +356,7 @@ export function ReaderExperience({
   ]);
   const [activeNumber, setActiveNumber] = useState(chapter.number);
   const [panel, setPanel] = useState<
-    "settings" | "toc" | "comments" | "bookmarks" | "report" | null
+    "settings" | "toc" | "comments" | "bookmarks" | "report" | "ask" | null
   >(null);
   const [barsVisible, setBarsVisible] = useState(true);
   const [topAutoHidden, setTopAutoHidden] = useState(false);
@@ -882,6 +886,15 @@ export function ReaderExperience({
             <p>
               Chapter {activeNumber} of {story.chapterCount || "—"}
             </p>
+            {aiEnabled && isSignedIn && (
+              <button
+                type="button"
+                className="reader-side-link"
+                onClick={() => setPanel("ask")}
+              >
+                Ask the Archive <Sparkles size={15} />
+              </button>
+            )}
             <button
               type="button"
               className="reader-side-link"
@@ -970,6 +983,18 @@ export function ReaderExperience({
           <MessageCircle size={17} />
           <span>Whispers</span>
         </button>
+        {aiEnabled && isSignedIn && (
+          <button
+            type="button"
+            className="reader-control"
+            onClick={() => setPanel("ask")}
+            aria-label="Ask the Archive"
+            title="Ask the Archive"
+          >
+            <Sparkles size={17} />
+            <span>Archive</span>
+          </button>
+        )}
         <button
           type="button"
           className="reader-control"
@@ -1027,6 +1052,7 @@ export function ReaderExperience({
                       comments: "Whispers",
                       bookmarks: "Saved bookmarks",
                       report: "Report this chapter",
+                      ask: "Ask the Archive",
                     }[panel]
                   }
                 </h2>
@@ -1201,6 +1227,13 @@ export function ReaderExperience({
                         : item,
                     ));
                   }}
+                />
+              )}
+              {panel === "ask" && aiEnabled && isSignedIn && (
+                <AskArchivePanel
+                  storyId={story.id}
+                  storyTitle={story.title}
+                  isAuthor={story.authorId === userId}
                 />
               )}
               {panel === "bookmarks" && (

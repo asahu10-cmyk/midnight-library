@@ -12,9 +12,10 @@ import {
 } from "@/components/glass/primitives";
 import { StoryCard } from "@/components/story/story-card";
 import { ReviewForm, StoryActions } from "@/components/story/story-page-actions";
-import { canReadMature, getStoriesByGenre, getStoriesByTag } from "@/lib/queries/stories";
+import { canReadMature, getSemanticSimilarStories, getStoriesByGenre, getStoriesByTag } from "@/lib/queries/stories";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
+import { aiConfig } from "@/lib/ai/config";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -511,7 +512,7 @@ export default async function StoryPage({ params, searchParams }: Props) {
         )}
 
         {tab === "similar" && (
-          <SimilarStories story={story} canViewMature={canReadMature(current?.profile)} />
+          <SimilarStories story={story} canViewMature={canReadMature(current?.profile)} aiEnabled={aiConfig.enabled} />
         )}
       </main>
     </AppShell>
@@ -545,17 +546,30 @@ function Pagination({
 async function SimilarStories({
   story,
   canViewMature,
+  aiEnabled,
 }: {
   story: NonNullable<Awaited<ReturnType<typeof loadStory>>>;
   canViewMature: boolean;
+  aiEnabled: boolean;
 }) {
   if (!story) return null;
-  const groups = await Promise.all([
-    ...story.genres.slice(0, 3).map((genre) => getStoriesByGenre(genre.slug, canViewMature, 8)),
-    ...(story.tags as string[]).slice(0, 3).map((tag) => getStoriesByTag(tag, canViewMature, 8)),
-  ]);
+  let similar = [] as Awaited<ReturnType<typeof getSemanticSimilarStories>>;
+  if (aiEnabled && story.is_published && !story.is_hidden) {
+    try {
+      similar = await getSemanticSimilarStories(story.id, canViewMature);
+    } catch (error) {
+      console.error("Semantic similar stories failed:", error instanceof Error ? error.message : "unknown error");
+    }
+  }
+  if (!similar.length) {
+    const groups = await Promise.all([
+      ...story.genres.slice(0, 3).map((genre) => getStoriesByGenre(genre.slug, canViewMature, 8)),
+      ...(story.tags as string[]).slice(0, 3).map((tag) => getStoriesByTag(tag, canViewMature, 8)),
+    ]);
+    similar = groups.flat();
+  }
   const seen = new Set([story.id]);
-  const similar = groups.flat().filter((item) => {
+  similar = similar.filter((item) => {
     if (seen.has(item.id)) return false;
     seen.add(item.id);
     return true;

@@ -5,10 +5,11 @@ import { AppShell } from "@/components/layout/app-shell";
 import { SearchBox } from "@/components/discovery/search-box";
 import { EmptyState, SectionLabel, Skeleton } from "@/components/glass/primitives";
 import { StoryGrid } from "@/components/story/story-card";
-import { canReadMature, searchStories } from "@/lib/queries/stories";
+import { canReadMature, searchStoriesWithMetadata } from "@/lib/queries/stories";
 import { getCurrentUser } from "@/lib/supabase/auth";
+import { aiConfig } from "@/lib/ai/config";
 
-type Props = { searchParams: Promise<{ q?: string }> };
+type Props = { searchParams: Promise<{ q?: string; smart?: string }> };
 
 export default function SearchPage({ searchParams }: Props) {
   return (
@@ -20,11 +21,13 @@ export default function SearchPage({ searchParams }: Props) {
 
 async function SearchContent({ searchParams }: Props) {
   await connection();
-  const [{ q = "" }, current] = await Promise.all([searchParams, getCurrentUser()]);
+  const [{ q = "", smart: smartParam }, current] = await Promise.all([searchParams, getCurrentUser()]);
   const query = q.trim().slice(0, 100);
-  const stories = query.length >= 2
-    ? await searchStories(query, canReadMature(current?.profile))
-    : [];
+  const smart = aiConfig.enabled && smartParam !== "0";
+  const searchResult = query.length >= 2
+    ? await searchStoriesWithMetadata(query, canReadMature(current?.profile), smart)
+    : { stories: [], matchedByMeaning: false, semanticUnavailable: false };
+  const stories = searchResult.stories;
   const tags = [...new Set(stories.flatMap((story) => story.tags))].slice(0, 10);
 
   return (
@@ -35,8 +38,33 @@ async function SearchContent({ searchParams }: Props) {
           <h1 className="mt-2 font-[family-name:var(--font-playfair)] text-4xl font-semibold sm:text-5xl">
             Find a story
           </h1>
-          <SearchBox key={query} initialValue={query} className="mt-6" />
+          <SearchBox key={`${query}:${smart}`} initialValue={query} smart={aiConfig.enabled ? smart : undefined} className="mt-6" />
         </div>
+
+        {aiConfig.enabled && query.length >= 2 && (
+          <nav className="mx-auto mt-5 flex max-w-3xl items-center gap-2" aria-label="Search mode">
+            <Link
+              href={`/search?q=${encodeURIComponent(query)}&smart=0`}
+              aria-current={!smart ? "page" : undefined}
+              className={`inline-flex min-h-10 items-center rounded-full border px-4 text-sm transition ${!smart ? "border-[var(--violet)] bg-[rgba(164,123,255,.2)] text-white" : "border-[var(--glass-border)] bg-white/5 text-[var(--text-muted)] hover:bg-white/10"}`}
+            >
+              Keywords
+            </Link>
+            <Link
+              href={`/search?q=${encodeURIComponent(query)}`}
+              aria-current={smart ? "page" : undefined}
+              className={`inline-flex min-h-10 items-center rounded-full border px-4 text-sm transition ${smart ? "border-[var(--violet)] bg-[rgba(164,123,255,.2)] text-white" : "border-[var(--glass-border)] bg-white/5 text-[var(--text-muted)] hover:bg-white/10"}`}
+            >
+              Smart search
+            </Link>
+          </nav>
+        )}
+
+        {searchResult.semanticUnavailable && (
+          <p className="mx-auto mt-4 max-w-3xl text-sm text-[var(--text-muted)]" role="status">
+            Meaning-based search is temporarily unavailable; showing keyword matches.
+          </p>
+        )}
 
         {query.length < 2 ? (
           <div className="mx-auto mt-8 max-w-3xl">
@@ -64,6 +92,9 @@ async function SearchContent({ searchParams }: Props) {
               </div>
               <p className="text-sm text-[var(--text-muted)]">
                 {stories.length} {stories.length === 1 ? "result" : "results"}
+                {searchResult.matchedByMeaning && (
+                  <span className="ml-3 text-[var(--text-soft)]">· Matched by meaning</span>
+                )}
               </p>
             </div>
             {tags.length > 0 && (

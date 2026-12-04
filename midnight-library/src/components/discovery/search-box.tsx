@@ -29,9 +29,11 @@ function storeRecentSearch(query: string) {
 
 export function SearchBox({
   initialValue = "",
+  smart,
   className = "",
 }: {
   initialValue?: string;
+  smart?: boolean;
   className?: string;
 }) {
   const router = useRouter();
@@ -54,7 +56,7 @@ export function SearchBox({
     storeRecentSearch(cleaned);
     setRecent(readRecentSearches());
     setShowRecent(false);
-    const destination = `/search?q=${encodeURIComponent(cleaned)}`;
+    const destination = `/search?q=${encodeURIComponent(cleaned)}${smart === false ? "&smart=0" : ""}`;
     if (replace || pathname === "/search") router.replace(destination);
     else router.push(destination);
   }

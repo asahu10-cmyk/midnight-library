@@ -2,6 +2,8 @@ import "server-only";
 
 import { cacheLife } from "next/cache";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { reciprocalRankFusion } from "@/lib/ai/search-ranking";
+import { semanticStoryIds, similarStoryIds } from "@/lib/ai/search";
 import { createClient } from "@/lib/supabase/server";
 import { getSupabaseUrl } from "@/lib/supabase/url";
 
@@ -298,8 +300,19 @@ export async function getContinueReading(
 }
 
 export async function searchStories(queryText: string, allowMature: boolean) {
+  const result = await searchStoriesWithMetadata(queryText, allowMature, false);
+  return result.stories;
+}
+
+export async function searchStoriesWithMetadata(
+  queryText: string,
+  allowMature: boolean,
+  smart: boolean,
+) {
   const query = queryText.trim().slice(0, 100);
-  if (query.length < 2) return [] as StoryCardItem[];
+  if (query.length < 2) {
+    return { stories: [] as StoryCardItem[], matchedByMeaning: false, semanticUnavailable: false };
+  }
   const client = await createClient();
   const safeLike = query.replace(/[\\%_]/g, "\\$&");
   const base = () => {
@@ -311,7 +324,15 @@ export async function searchStories(queryText: string, allowMature: boolean) {
     queryBuilder = applyMaturity(queryBuilder, allowMature);
     return queryBuilder;
   };
-  const [titles, fullText, tags, fuzzyResult, profiles] = await Promise.all([
+  const semanticPromise = smart
+    ? semanticStoryIds(query, allowMature)
+      .then((ids) => ({ ids, unavailable: false }))
+      .catch((error: unknown) => {
+        console.error("Meaning-based story search failed:", error instanceof Error ? error.message : "unknown error");
+        return { ids: [] as string[], unavailable: true };
+      })
+    : Promise.resolve({ ids: [] as string[], unavailable: false });
+  const [titles, fullText, tags, fuzzyResult, profiles, semantic] = await Promise.all([
     base().ilike("title", `%${safeLike}%`).limit(20),
     base()
       .textSearch("search", query, { type: "websearch", config: "english" })
@@ -325,6 +346,7 @@ export async function searchStories(queryText: string, allowMature: boolean) {
       .select("id,username")
       .ilike("username", `%${safeLike}%`)
       .limit(12),
+    semanticPromise,
   ]);
   const fuzzy = fuzzyResult
     ? fuzzyResult.error
@@ -355,11 +377,62 @@ export async function searchStories(queryText: string, allowMature: boolean) {
       if (!resultMap.has(row.id)) resultMap.set(row.id, { story: row, rank });
     }
   }
-  const ordered = [...resultMap.values()]
+  const lexicalOrdered = [...resultMap.values()]
     .sort((a, b) => a.rank - b.rank || b.story.vote_count - a.story.vote_count)
-    .slice(0, 36)
-    .map(({ story }) => story);
-  return hydrateStories(ordered);
+    .map(({ story }) => story.id);
+
+  if (smart && semantic.ids.length) {
+    const missingIds = semantic.ids.filter((id) => !resultMap.has(id));
+    if (missingIds.length) {
+      const { data: semanticRows, error: semanticRowsError } = await base().in("id", missingIds);
+      if (semanticRowsError) {
+        console.error("Meaning-based story results could not be loaded:", semanticRowsError.message);
+        semantic.unavailable = true;
+      } else {
+        for (const story of (semanticRows ?? []) as unknown as StoryRecord[]) {
+          resultMap.set(story.id, { story, rank: Number.MAX_SAFE_INTEGER });
+        }
+      }
+    }
+  }
+
+  const semanticSet = new Set(semantic.ids);
+  const orderedIds = smart && !semantic.unavailable && semantic.ids.length
+    ? reciprocalRankFusion(
+        [
+          lexicalOrdered,
+          semantic.ids.filter((id) => resultMap.has(id)),
+        ],
+        36,
+      )
+    : lexicalOrdered.slice(0, 36);
+  const ordered = orderedIds.flatMap((id) => {
+    const result = resultMap.get(id);
+    return result ? [result.story] : [];
+  });
+  return {
+    stories: await hydrateStories(ordered),
+    matchedByMeaning: orderedIds.some((id) => semanticSet.has(id)),
+    semanticUnavailable: semantic.unavailable,
+  };
+}
+
+export async function getSemanticSimilarStories(
+  storyId: string,
+  allowMature: boolean,
+) {
+  const ids = await similarStoryIds(storyId, allowMature);
+  if (!ids.length) return [] as StoryCardItem[];
+  const client = publicClient();
+  const { data, error } = await storyQuery(client, allowMature).in("id", ids);
+  if (error) throw new Error("Similar stories could not be loaded.");
+  const storiesById = new Map(
+    ((data ?? []) as unknown as StoryRecord[]).map((story) => [story.id, story]),
+  );
+  return hydrateStories(ids.flatMap((id) => {
+    const story = storiesById.get(id);
+    return story ? [story] : [];
+  }));
 }
 
 export async function getGenres() {

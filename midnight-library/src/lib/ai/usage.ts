@@ -1,7 +1,7 @@
 import "server-only";
 
 import { aiConfig } from "@/lib/ai/config";
-import { quotaFeaturesFor, quotaLimitFor, type AiFeature } from "@/lib/ai/quota-policy";
+import { quotaFeaturesFor, quotaLimitFor, quotaReached, type AiFeature } from "@/lib/ai/quota-policy";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -39,7 +39,7 @@ export async function assertQuota(userId: string, feature: AiFeature) {
   query = query.in("feature", quotaFeaturesFor(feature));
   const { count, error } = await query;
   if (error) throw new Error("AI usage limits could not be checked.");
-  if ((count ?? 0) >= limit) throw new AiQuotaExceededError(feature);
+  if (quotaReached(count, limit)) throw new AiQuotaExceededError(feature);
 }
 
 export async function logAiUsage(input: {

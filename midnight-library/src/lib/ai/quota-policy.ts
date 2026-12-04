@@ -12,3 +12,7 @@ export function quotaFeaturesFor(feature: AiFeature): AiFeature[] {
     ? ["ask"]
     : ["write", "rewrite", "brainstorm", "summary", "embed"];
 }
+
+export function quotaReached(count: number | null, limit: number) {
+  return (count ?? 0) >= limit;
+}

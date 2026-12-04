@@ -9,6 +9,7 @@ import {
 import { canReadMature } from "@/lib/queries/stories";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
+import { aiConfig } from "@/lib/ai/config";
 
 type Props = { params: Promise<{ storySlug: string; chapterNumber: string }> };
 
@@ -320,6 +321,7 @@ export default async function ReaderPage({ params }: Props) {
         })}
         bookmarks={bookmarkList}
         initialSettings={settings}
+        aiEnabled={aiConfig.enabled}
       />
       <noscript>
         <nav className="reader-nojs-nav" aria-label="Chapter navigation">
