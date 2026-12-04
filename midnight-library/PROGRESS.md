@@ -11,7 +11,7 @@
 - [x] P8  Library + history (prompts/07-library.md)
 - [x] P9  Stats, streaks, goals, badges (prompts/07b-stats-streaks.md)
 - [x] P10 Writer studio (prompts/08-writer-studio.md)
-- [ ] P11 Social + notifications (prompts/09-social.md)
+- [x] P11 Social + notifications (prompts/09-social.md)
 - [ ] P12 Moderation, admin, legal (prompts/10-moderation-admin.md)
 - [ ] P13 SEO, PWA, performance (prompts/11-seo-pwa-perf.md)
 - [ ] P14 Tests + CI (prompts/12-testing-ci.md)
@@ -35,3 +35,4 @@
 - 2026-11-28 P10: shipped `/studio` story creation/editing, rights confirmation and first-writer promotion, resized WebP cover uploads, chapter management/reordering, sanitized Tiptap editing with autosave/recovery, scheduling, and chapter analytics; added migration 0006 and a one-minute scheduled-publish cron. `setup-supabase.sh` applied migration 0006 and refreshed generated DB types; chapter writes remain server-only and scheduled publication reuses the existing notification trigger.
 - P10 gates pass: lint, typecheck, 17 tests, production build, protected-route/cron/health smoke, offline local-draft recovery, and ten mobile/desktop screenshot + axe checks are green (`qa/screenshots/p10/`). Design QA used production-disabled fixture routes; live `/studio` was verified to redirect unauthenticated visitors rather than creating a test writer in the linked production project.
 - 2026-12-04: AI add-on integrated per `AI-ADDON.md`: added `docs/08-ai-features.md`, migration `0007_ai_rag.sql`, Supabase `embed` Edge Function, and prompts for P16-P18. Added optional AI env settings, non-blocking Edge Function deployment to `setup-supabase.sh`, AI server/security rules, and BUILD instructions. No AI migration or deployment run during integration; P16 will apply it. Anthropic key is optional and `AI_ENABLED` defaults false unless the key is present.
+- 2026-12-04 P11: added threaded plain-text comments with a database-backed 10-per-60-second user limit, ownership-checked edit/delete/report actions, in-app comment/follower triggers, notifications list and realtime unread bell, email preferences and signed unsubscribe links, and follower lists. Applied only migration 0008 to the linked production project by temporarily excluding 0007 and explicitly setting `SKIP_EMBED_DEPLOY=true`; no seed/test data was written. Resend credentials are absent, so email sending is safely skipped. Lint, typecheck, 21 tests, build, responsive Playwright/axe checks (390×844, 1280×800) pass. Authenticated publish/comment flows remain unexercised because production test accounts/data were intentionally not created.

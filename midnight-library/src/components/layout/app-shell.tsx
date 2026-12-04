@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { BookOpen, Compass, Library, PenLine, User } from "lucide-react";
 import { GlassOrb } from "@/components/glass/primitives";
+import { NotificationBell } from "@/components/layout/notification-bell";
 import { StreakChip } from "@/components/layout/streak-chip";
 
 export function AppShell({
@@ -23,7 +24,10 @@ export function AppShell({
             <Link key={item} href={index === 0 ? "/browse" : index === 1 ? "/library" : index === 2 ? "/studio" : "/stats"} className={`min-h-11 rounded-full px-4 py-3 text-sm ${index === 0 ? "bg-[rgba(164,123,255,.22)] shadow-[0_0_20px_rgba(140,90,255,.35)]" : ""}`}>{item}</Link>
           ))}
         </nav>
-        <StreakChip />
+        <div className="flex items-center gap-2">
+          <NotificationBell />
+          <StreakChip />
+        </div>
       </header>
       {children}
       <nav className={`glass flex w-[calc(100%-32px)] max-w-md items-center justify-around rounded-full px-2 py-2 md:hidden ${isFixedNav ? "fixed bottom-[calc(16px+env(safe-area-inset-bottom))] left-1/2 z-40 -translate-x-1/2" : "relative mx-auto my-6"}`} aria-label="Mobile navigation">

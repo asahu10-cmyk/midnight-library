@@ -131,6 +131,26 @@ isOneToOne: false
       referencedColumns: ["story_id"]
     }
                   ]
+                },"comment_rate_limits": {
+                  Row: {
+                    "request_count": number,"user_id": string,"window_start": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "request_count": number,"user_id": string,"window_start": string
+                  }
+                  Update: {
+                    "request_count"?: number,"user_id"?: string,"window_start"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "comment_rate_limits_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"comments": {
                   Row: {
                     "body": string,"chapter_id": string,"created_at": string,"id": string,"is_hidden": boolean,"parent_id": string | null,"updated_at": string,"user_id": string
@@ -587,6 +607,9 @@ isOneToOne: false
           Functions: {
             "award_badges":
 { Args: { "uid": string }; Returns: undefined
+                           },
+"consume_comment_rate_limit":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "current_streak":
 { Args: { "uid": string }; Returns: number

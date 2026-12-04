@@ -219,7 +219,8 @@ export default async function ReaderPage({ params }: Props) {
         .select("id,body,created_at,user_id")
         .eq("chapter_id", chapter.id)
         .eq("is_hidden", false)
-        .order("created_at", { ascending: true })
+        .is("parent_id", null)
+        .order("created_at", { ascending: false })
         .limit(3),
       (bookmarkRows ?? []).length
         ? supabase
@@ -299,6 +300,9 @@ export default async function ReaderPage({ params }: Props) {
         voted={Boolean(vote)}
         authorFollowed={Boolean(authorFollow)}
         isSignedIn={Boolean(userId)}
+        userId={userId}
+        username={current?.profile?.username ?? null}
+        displayName={current?.profile?.display_name ?? null}
         initialProgress={
           progress?.chapter_id === chapter.id
             ? (progress?.scroll_pct ?? null)

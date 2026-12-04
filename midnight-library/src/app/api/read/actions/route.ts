@@ -2,8 +2,11 @@ import { NextResponse } from "next/server";
 import {
   addReaderBookmarkAction,
   addReaderCommentAction,
+  deleteReaderCommentAction,
+  editReaderCommentAction,
   recordChapterViewAction,
   recordReadingAction,
+  reportReaderCommentAction,
   reportReaderChapterAction,
   saveReaderProgressAction,
   saveReaderSettingsAction,
@@ -57,6 +60,17 @@ export async function POST(request: Request) {
     }
     case "comment":
       result = await addReaderCommentAction(input);
+      break;
+    case "edit-comment":
+      result = await editReaderCommentAction(input);
+      break;
+    case "delete-comment":
+      result = await deleteReaderCommentAction(
+        (input as { commentId?: string } | null)?.commentId ?? "",
+      );
+      break;
+    case "report-comment":
+      result = await reportReaderCommentAction(input);
       break;
     case "report":
       result = await reportReaderChapterAction(input);

@@ -62,6 +62,12 @@ export async function GET(
     .order("number", { ascending: true })
     .limit(1)
     .maybeSingle();
+  const commentsUrl = new URL(request.url);
+  const fullComments = commentsUrl.searchParams.get("comments") === "full";
+  const offsetValue = Number(commentsUrl.searchParams.get("offset") ?? 0);
+  const offset = Number.isSafeInteger(offsetValue) && offsetValue >= 0
+    ? Math.min(offsetValue, 500)
+    : 0;
   const [{ data: author }, { data: commentRows }] = await Promise.all([
     supabase
       .from("profiles")
@@ -70,21 +76,29 @@ export async function GET(
       .maybeSingle(),
     supabase
       .from("comments")
-      .select("id,body,created_at,user_id")
+        .select("id,body,created_at,updated_at,user_id,parent_id")
       .eq("chapter_id", chapter.id)
       .eq("is_hidden", false)
-      .order("created_at", { ascending: true })
-      .limit(
-        new URL(request.url).searchParams.get("comments") === "full" ? 50 : 3,
-      ),
+        .is("parent_id", null)
+        .order("created_at", { ascending: false })
+        .range(fullComments ? offset : 0, fullComments ? offset + 19 : 2),
   ]);
+  const topRows = commentRows ?? [];
+  const { data: replyRows } = fullComments && topRows.length
+    ? await supabase.from("comments")
+        .select("id,body,created_at,updated_at,user_id,parent_id")
+        .in("parent_id", topRows.map((comment) => comment.id))
+        .eq("is_hidden", false)
+        .order("created_at", { ascending: true })
+    : { data: [] };
+  const allCommentRows = [...topRows, ...(replyRows ?? [])];
   const commentUsers = [
-    ...new Set((commentRows ?? []).map((comment) => comment.user_id)),
+    ...new Set(allCommentRows.map((comment) => comment.user_id)),
   ];
   const { data: commentProfiles } = commentUsers.length
     ? await supabase
         .from("profiles")
-        .select("id,username,display_name")
+        .select("id,username,display_name,role")
         .in("id", commentUsers)
     : { data: [] };
   const names = new Map(
@@ -101,13 +115,29 @@ export async function GET(
       chapter,
       nextNumber: nextChapter?.number ?? null,
       author: author ?? { username: "author", display_name: null },
-      comments: (commentRows ?? []).map((comment) => ({
+      comments: topRows.map((comment) => ({
         id: comment.id,
         body: comment.body,
         created_at: comment.created_at,
+        updated_at: comment.updated_at,
+        user_id: comment.user_id,
         username: names.get(comment.user_id)?.username ?? "reader",
         display_name: names.get(comment.user_id)?.display_name ?? null,
+        is_author: comment.user_id === story.author_id,
+        replies: (replyRows ?? []).filter((reply) => reply.parent_id === comment.id).map((reply) => ({
+          id: reply.id,
+          body: reply.body,
+          created_at: reply.created_at,
+          updated_at: reply.updated_at,
+          user_id: reply.user_id,
+          username: names.get(reply.user_id)?.username ?? "reader",
+          display_name: names.get(reply.user_id)?.display_name ?? null,
+          is_author: reply.user_id === story.author_id,
+        })),
       })),
+      nextOffset: fullComments && topRows.length === 20 && offset < 500
+        ? offset + topRows.length
+        : null,
     },
     {
       headers: { "Cache-Control": "private, no-store" },

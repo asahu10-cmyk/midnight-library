@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { sendNewChapterEmails } from "@/lib/email/notifications";
 
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -33,7 +34,14 @@ export async function GET(request: NextRequest) {
       .select("id")
       .maybeSingle();
     if (updateError) return NextResponse.json({ error: "A scheduled chapter could not be published." }, { status: 500 });
-    if (data) published++;
+    if (data) {
+      published++;
+      try {
+        await sendNewChapterEmails(chapter.id);
+      } catch (emailError) {
+        console.error("Scheduled chapter email delivery failed:", emailError instanceof Error ? emailError.message : "unknown error");
+      }
+    }
   }
   return NextResponse.json({ published });
 }

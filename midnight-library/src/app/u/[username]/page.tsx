@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { AppShell } from "@/components/layout/app-shell";
@@ -89,6 +90,10 @@ async function PublicProfileContent({ username }: { username: string }) {
               <h1 className="mt-2 break-words font-[family-name:var(--font-playfair)] text-3xl font-semibold sm:text-4xl">{displayName}</h1>
               <p className="mt-1 text-sm text-[var(--text-muted)]">@{profile.username}</p>
               {profile.bio && <p className="mt-4 max-w-2xl whitespace-pre-wrap text-sm leading-6 text-[var(--text-soft)]">{profile.bio}</p>}
+              <Link href={`/u/${profile.username}/followers`} className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm text-[var(--text-muted)] hover:text-[var(--text-soft)] hover:underline">
+                <span className="font-semibold text-[var(--text-soft)]">{profile.follower_count.toLocaleString()}</span>
+                {profile.follower_count === 1 ? "follower" : "followers"}
+              </Link>
             </div>
             {current?.user.id !== profile.id && (
               <FollowButton

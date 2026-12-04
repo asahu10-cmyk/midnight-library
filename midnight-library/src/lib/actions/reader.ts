@@ -1,9 +1,17 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { canReadMature } from "@/lib/queries/stories";
+import { sendReplyEmail } from "@/lib/email/notifications";
+import { toPlainCommentText } from "@/lib/utils/comment-text";
+import {
+  commentBodySchema,
+  commentIdSchema,
+  commentReportSchema,
+} from "@/lib/validators/social";
 import {
   readerChapterSchema,
   readerCommentSchema,
@@ -258,7 +266,14 @@ export async function addReaderCommentAction(
   input: unknown,
 ): Promise<{
   error?: string;
-  comment?: { id: string; body: string; created_at: string; username: string };
+  comment?: {
+    id: string;
+    body: string;
+    created_at: string;
+    user_id: string;
+    username: string;
+    display_name: string | null;
+  };
 }> {
   const parsed = readerCommentSchema.safeParse(input);
   if (!parsed.success)
@@ -275,22 +290,111 @@ export async function addReaderCommentAction(
   if (!access || access.story.author_id === current.user.id) {
     return { error: "You cannot comment on this chapter." };
   }
-  const { data, error } = await current.supabase
+  if (parsed.data.parentId) {
+    const { data: parent } = await current.supabase
+      .from("comments")
+      .select("id,parent_id,chapter_id")
+      .eq("id", parsed.data.parentId)
+      .maybeSingle();
+    if (!parent || parent.parent_id || parent.chapter_id !== parsed.data.chapterId) {
+      return { error: "Replies must be attached to a top-level comment in this chapter." };
+    }
+  }
+  const { data: withinLimit, error: limitError } = await current.supabase
+    .rpc("consume_comment_rate_limit");
+  if (limitError || !withinLimit) {
+    return { error: "You can post up to 10 comments per minute. Please try again shortly." };
+  }
+  const body = toPlainCommentText(parsed.data.body);
+  const cleanBody = commentBodySchema.safeParse(body);
+  if (!cleanBody.success) return { error: "Write a plain-text comment first." };
+  const admin = createAdminClient();
+  const { data, error } = await admin
     .from("comments")
     .insert({
       chapter_id: parsed.data.chapterId,
       user_id: current.user.id,
-      body: parsed.data.body,
+      parent_id: parsed.data.parentId ?? null,
+      body: cleanBody.data,
     })
-    .select("id,body,created_at")
+    .select("id,body,created_at,user_id")
     .single();
   if (error || !data) return { error: "Your whisper could not be posted." };
   const { data: profile } = await current.supabase
     .from("profiles")
-    .select("username")
+    .select("username,display_name")
     .eq("id", current.user.id)
     .maybeSingle();
-  return { comment: { ...data, username: profile?.username ?? "reader" } };
+  if (parsed.data.parentId) {
+    try {
+      await sendReplyEmail(data.id);
+    } catch (emailError) {
+      console.error("Reply email could not be sent:", emailError instanceof Error ? emailError.message : "unknown error");
+    }
+  }
+  return {
+    comment: {
+      ...data,
+      username: profile?.username ?? "reader",
+      display_name: profile?.display_name ?? null,
+    },
+  };
+}
+
+export async function editReaderCommentAction(input: unknown): Promise<{ error?: string; comment?: { id: string; body: string; updated_at: string } }> {
+  const parsed = z.object({ commentId: commentIdSchema, body: commentBodySchema }).safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Write a comment first." };
+  const current = await currentUser();
+  if (!current) return { error: "Sign in to edit your comment." };
+  const body = toPlainCommentText(parsed.data.body);
+  const cleanBody = commentBodySchema.safeParse(body);
+  if (!cleanBody.success) return { error: "Write a plain-text comment first." };
+  const admin = createAdminClient();
+  const { data, error } = await admin.from("comments")
+    .update({ body: cleanBody.data, updated_at: new Date().toISOString() })
+    .eq("id", parsed.data.commentId)
+    .eq("user_id", current.user.id)
+    .select("id,body,updated_at")
+    .maybeSingle();
+  if (error || !data) return { error: "Only your own comment can be edited." };
+  return { comment: data };
+}
+
+export async function deleteReaderCommentAction(commentId: string): Promise<{ error?: string; deleted?: boolean }> {
+  if (!commentIdSchema.safeParse(commentId).success) return { error: "Comment not found." };
+  const current = await currentUser();
+  if (!current) return { error: "Sign in to delete your comment." };
+  const admin = createAdminClient();
+  const { data, error } = await admin.from("comments")
+    .delete()
+    .eq("id", commentId)
+    .eq("user_id", current.user.id)
+    .select("id")
+    .maybeSingle();
+  return error || !data
+    ? { error: "Only your own comment can be deleted." }
+    : { deleted: true };
+}
+
+export async function reportReaderCommentAction(input: unknown): Promise<ActionResult> {
+  const parsed = commentReportSchema.safeParse(input);
+  if (!parsed.success) return { error: "Choose a report reason." };
+  const current = await currentUser();
+  if (!current) return { error: "Sign in to report a comment." };
+  const { data: comment } = await current.supabase.from("comments")
+    .select("id,user_id")
+    .eq("id", parsed.data.commentId)
+    .maybeSingle();
+  if (!comment || comment.user_id === current.user.id) return { error: "This comment cannot be reported." };
+  const { error } = await current.supabase.from("reports").insert({
+    reporter_id: current.user.id,
+    target_type: "comment",
+    target_id: comment.id,
+    reason: parsed.data.reason,
+    note: parsed.data.note || null,
+  });
+  if (error?.code === "23505") return { success: "You have already reported this comment." };
+  return error ? { error: "Your report could not be submitted." } : { success: "Thank you. The report has been sent to the moderation team." };
 }
 
 export async function reportReaderChapterAction(

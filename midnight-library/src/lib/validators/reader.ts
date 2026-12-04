@@ -12,6 +12,7 @@ export const readerChapterSchema = z.object({ chapterId: uuid });
 
 export const readerCommentSchema = readerChapterSchema.extend({
   body: z.string().trim().min(1).max(2000),
+  parentId: uuid.optional(),
 });
 
 export const readerReportSchema = readerChapterSchema.extend({

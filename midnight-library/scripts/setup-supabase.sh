@@ -12,7 +12,9 @@ SB="npx --yes supabase"
 [ -f supabase/config.toml ] || [ -f supabase/config.jsonc ] || printf 'n\nn\n' | $SB init
 $SB link --project-ref "$SUPABASE_PROJECT_REF"
 $SB db push --remote --password "$SUPABASE_DB_PASSWORD" --yes
-if ! $SB functions deploy embed --project-ref "$SUPABASE_PROJECT_REF" --use-api; then
+if [ "${SKIP_EMBED_DEPLOY:-false}" = "true" ]; then
+  echo "Skipping Supabase embed function deployment."
+elif ! $SB functions deploy embed --project-ref "$SUPABASE_PROJECT_REF" --use-api; then
   echo "WARNING: Supabase embed function deployment failed; continuing setup." >&2
 fi
 mkdir -p src/types

@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { AppShell } from "@/components/layout/app-shell";
 import { SectionLabel, Skeleton } from "@/components/glass/primitives";
 import { signOutAction } from "@/lib/actions/auth";
-import { AvatarUpload, DeleteAccountForm, EmailForm, PasswordForm, ProfileSettingsForm, SettingsCard, UsernameForm } from "@/components/profile/settings-forms";
+import { AvatarUpload, DeleteAccountForm, EmailForm, EmailNotificationsForm, PasswordForm, ProfileSettingsForm, SettingsCard, UsernameForm } from "@/components/profile/settings-forms";
 import { getCurrentUser } from "@/lib/supabase/auth";
 
 export const instant = false;
@@ -55,6 +55,13 @@ async function SettingsContent() {
           <EmailForm email={current.user.email ?? ""} />
           <div className="mt-6 border-t border-white/10 pt-2">
             <PasswordForm />
+          </div>
+        </SettingsCard>
+
+        <SettingsCard title="Email notifications">
+          <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">Choose which story updates may reach your inbox. You can also unsubscribe from any email.</p>
+          <div className="mt-4">
+            <EmailNotificationsForm preferences={current.profile.email_prefs} />
           </div>
         </SettingsCard>
 

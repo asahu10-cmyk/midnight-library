@@ -13,6 +13,7 @@ import {
   saveProfileAction,
   type ProfileActionState,
 } from "@/lib/actions/profile";
+import { saveEmailPrefsAction } from "@/lib/actions/social";
 
 const initialState: ProfileActionState = {};
 
@@ -217,6 +218,41 @@ export function EmailForm({ email }: { email: string }) {
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <GlowButton type="submit" variant="glass" loading={pending}>Update email</GlowButton>
         <ActionMessage state={state} />
+      </div>
+    </form>
+  );
+}
+
+export function EmailNotificationsForm({
+  preferences,
+}: {
+  preferences: unknown;
+}) {
+  const prefs = (preferences ?? {}) as Record<string, unknown>;
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(formData: FormData) {
+    setBusy(true);
+    setMessage("");
+    const result = await saveEmailPrefsAction(formData);
+    setMessage(result.error ?? result.success ?? "");
+    setBusy(false);
+  }
+
+  return (
+    <form action={submit} className="space-y-3">
+      <label className="flex min-h-11 items-center gap-3 text-sm">
+        <input className="size-5 accent-[var(--violet)]" type="checkbox" name="new_chapter" defaultChecked={prefs.new_chapter !== false} />
+        New chapters from stories I follow
+      </label>
+      <label className="flex min-h-11 items-center gap-3 text-sm">
+        <input className="size-5 accent-[var(--violet)]" type="checkbox" name="comment_reply" defaultChecked={prefs.comment_reply !== false} />
+        Replies to my comments
+      </label>
+      <div className="flex flex-wrap items-center gap-3">
+        <GlowButton type="submit" variant="glass" loading={busy}>Save email preferences</GlowButton>
+        {message && <p className="text-sm text-[var(--text-soft)]" role="status" aria-live="polite">{message}</p>}
       </div>
     </form>
   );

@@ -24,7 +24,9 @@ npx supabase db push
 6. Enable Vercel Analytics + Speed Insights.
 
 ## C. Email (Resend)
-Add domain in Resend → add the DKIM/SPF/DMARC DNS records → verify. Set `RESEND_API_KEY` and `EMAIL_FROM="Midnight Library <hello@yourdomain.com>"`.
+Add domain in Resend → add the DKIM/SPF/DMARC DNS records → verify. Set `RESEND_API_KEY` and `EMAIL_FROM="Midnight Library <hello@yourdomain.com>"` to enable new-chapter and comment-reply emails. Both settings are optional during development; when they are absent or `EMAIL_FROM` is the example placeholder, in-app notifications continue normally and email delivery is skipped. Readers can manage these email types in Settings or use the signed unsubscribe link in an email.
+
+Comment throttling uses an atomic Supabase counter keyed by account with a rolling 60-second window, avoiding a separate rate-limit service and remaining consistent across app instances.
 
 ## D. Cron jobs (Vercel Cron or Supabase pg_cron)
 - Every 5 min: publish scheduled chapters (`/api/cron/publish-scheduled`).

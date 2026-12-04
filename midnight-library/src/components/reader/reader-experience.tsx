@@ -23,6 +23,7 @@ import {
   useState,
   useTransition,
 } from "react";
+import { CommentsPanel } from "@/components/reader/comments-panel";
 import {
   readerSettingsSchema,
   type ReaderSettingsInput,
@@ -101,6 +102,9 @@ type Props = {
   voted: boolean;
   authorFollowed: boolean;
   isSignedIn: boolean;
+  userId: string | null;
+  username: string | null;
+  displayName: string | null;
   initialProgress: number | null;
   initialComments: ReaderComment[];
   bookmarks: BookmarkItem[];
@@ -326,6 +330,9 @@ export function ReaderExperience({
   voted,
   authorFollowed,
   isSignedIn,
+  userId,
+  username,
+  displayName,
   initialProgress,
   initialComments,
   bookmarks: initialBookmarks,
@@ -354,7 +361,6 @@ export function ReaderExperience({
     [chapter.id]: voted,
   });
   const [bookmarks, setBookmarks] = useState(initialBookmarks);
-  const [commentText, setCommentText] = useState("");
   const [reportReason, setReportReason] = useState("other");
   const [reportNote, setReportNote] = useState("");
   const [feedback, setFeedback] = useState("");
@@ -543,47 +549,6 @@ export function ReaderExperience({
     },
     [mountedByNumber, story.slug],
   );
-
-  const requestedCommentChapters = useRef(new Set<string>());
-  useEffect(() => {
-    if (panel !== "comments") return;
-    const node = mountedByNumber.get(activeNumber);
-    if (!node || requestedCommentChapters.current.has(node.id)) return;
-    requestedCommentChapters.current.add(node.id);
-    void fetch(
-      `/api/read/${encodeURIComponent(story.slug)}/${node.number}?comments=full`,
-      {
-        headers: { Accept: "application/json" },
-      },
-    )
-      .then(async (response) => {
-        if (!response.ok) throw new Error("Comments unavailable.");
-        const data = await response.json();
-        const comments = (data.comments ?? []).map(
-          (comment: {
-            id: string;
-            body: string;
-            created_at: string;
-            username: string;
-            display_name: string | null;
-          }) => ({
-            id: comment.id,
-            body: comment.body,
-            createdAt: comment.created_at,
-            username: comment.username,
-            displayName: comment.display_name,
-          }),
-        );
-        setMountedChapters((items) =>
-          items.map((item) =>
-            item.id === node.id ? { ...item, comments } : item,
-          ),
-        );
-      })
-      .catch(() => {
-        requestedCommentChapters.current.delete(node.id);
-      });
-  }, [activeNumber, mountedByNumber, panel, story.slug]);
 
   const onScroll = useCallback(() => {
     if (scrollFrame.current !== null) return;
@@ -1201,79 +1166,41 @@ export function ReaderExperience({
                 </ol>
               )}
               {panel === "comments" && (
-                <div className="reader-comments">
-                  <p className="reader-sheet-context">
-                    Chapter {activeChapter.number}: {activeChapter.title}
-                  </p>
-                  {selectedComments.length ? (
-                    selectedComments.map((comment) => (
-                      <article className="reader-comment" key={comment.id}>
-                        <div>
-                          <strong>
-                            {comment.displayName || comment.username}
-                          </strong>
-                          <span>@{comment.username}</span>
-                        </div>
-                        <p>{comment.body}</p>
-                      </article>
-                    ))
-                  ) : (
-                    <p className="reader-empty-note">
-                      There are no whispers yet. Leave the first thoughtful
-                      note.
-                    </p>
-                  )}
-                  <form
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      startTransition(async () => {
-                        const result = await postReaderAction("comment", {
-                          chapterId: activeChapter.id,
-                          body: commentText,
-                        });
-                        if (result.error) showFeedback(result.error);
-                        else if (result.comment) {
-                          const newComment: ReaderComment = {
-                            id: result.comment.id,
-                            body: result.comment.body,
-                            createdAt: result.comment.created_at,
-                            username: result.comment.username,
-                            displayName: null,
-                          };
-                          setMountedChapters((items) =>
-                            items.map((item) =>
-                              item.id === activeChapter.id
-                                ? {
-                                    ...item,
-                                    comments: [...item.comments, newComment],
-                                    commentCount: item.commentCount + 1,
-                                  }
-                                : item,
-                            ),
-                          );
-                          setCommentText("");
-                          showFeedback("Your whisper has been posted.");
-                        }
-                      });
-                    }}
-                  >
-                    <label htmlFor="reader-comment-input">Add a whisper</label>
-                    <textarea
-                      id="reader-comment-input"
-                      maxLength={2000}
-                      value={commentText}
-                      onChange={(event) => setCommentText(event.target.value)}
-                      placeholder="Share a kind, thoughtful note."
-                    />
-                    <button
-                      className="reader-primary-button"
-                      type="submit"
-                      disabled={pending || !commentText.trim()}
-                    >
-                      Post whisper
-                    </button>
-                  </form>
-                </div>
+                <CommentsPanel
+                  chapterId={activeChapter.id}
+                  chapterTitle={activeChapter.title}
+                  chapterNumber={activeChapter.number}
+                  storySlug={story.slug}
+                  authorId={story.authorId}
+                  signedIn={isSignedIn}
+                  userId={userId}
+                  username={username}
+                  displayName={displayName}
+                  onCommentPosted={(comment) => {
+                    const preview: ReaderComment = {
+                      id: comment.id,
+                      body: comment.body,
+                      createdAt: comment.createdAt,
+                      username: comment.username,
+                      displayName: comment.displayName,
+                    };
+                    setMountedChapters((items) => items.map((item) =>
+                      item.id === activeChapter.id
+                        ? {
+                            ...item,
+                            comments: [preview, ...item.comments.filter((entry) => entry.id !== preview.id)].slice(0, 3),
+                          }
+                        : item,
+                    ));
+                  }}
+                  onCommentCountDelta={(delta) => {
+                    setMountedChapters((items) => items.map((item) =>
+                      item.id === activeChapter.id
+                        ? { ...item, commentCount: Math.max(0, item.commentCount + delta) }
+                        : item,
+                    ));
+                  }}
+                />
               )}
               {panel === "bookmarks" && (
                 <div className="reader-bookmark-list">

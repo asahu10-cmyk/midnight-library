@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { sendNewChapterEmails } from "@/lib/email/notifications";
 import { chapterSaveSchema, storyFormSchema } from "@/lib/validators/studio";
 import { countChapterWords, sanitizeChapterHtml, sanitizeChapterJson } from "@/lib/utils/studio-content";
 
@@ -212,6 +213,10 @@ export async function saveChapterAction(input: unknown): Promise<StudioActionSta
     .select("id,author_id,rights_confirmed,is_published,slug")
     .eq("id", parsed.data.storyId).maybeSingle();
   if (!story || story.author_id !== current.user.id) return { error: "You cannot edit this story." };
+  const { data: previousChapter } = parsed.data.chapterId
+    ? await admin.from("chapters").select("status")
+      .eq("id", parsed.data.chapterId).eq("story_id", story.id).maybeSingle()
+    : { data: null };
 
   let safeContent: unknown;
   try {
@@ -265,6 +270,13 @@ export async function saveChapterAction(input: unknown): Promise<StudioActionSta
 
   if (parsed.data.intent === "publish") {
     await admin.from("stories").update({ is_published: true, published_at: new Date().toISOString() }).eq("id", story.id);
+    if (previousChapter?.status !== "published") {
+      try {
+        await sendNewChapterEmails(result.data.id);
+      } catch (error) {
+        console.error("New chapter email delivery failed:", error instanceof Error ? error.message : "unknown error");
+      }
+    }
   }
   revalidatePath(`/studio/story/${story.id}`);
   revalidatePath(`/studio/story/${story.id}/chapter/${result.data.id}`);
